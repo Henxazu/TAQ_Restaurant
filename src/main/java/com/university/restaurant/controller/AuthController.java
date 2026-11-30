@@ -6,6 +6,7 @@ import com.university.restaurant.dto.request.LoginRequest;
 import com.university.restaurant.dto.request.RegisterRequest;
 import com.university.restaurant.dto.request.UpdateProfileRequest;
 import com.university.restaurant.dto.response.AuthUserDto;
+import com.university.restaurant.dto.response.OrderHistoryDto;
 import com.university.restaurant.dto.response.UserProfileDto;
 import com.university.restaurant.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,6 +21,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * [M1] /api/v1/auth/** (register, login, logout, me, profile) - EPIC-01 / US-AUTH-01.
@@ -69,6 +72,12 @@ public class AuthController {
     @GetMapping("/profile")
     public ResponseEntity<ApiResponse<UserProfileDto>> getProfile() {
         return ResponseEntity.ok(ApiResponse.ok(authService.getProfile()));
+    }
+
+    /** Order history of the logged-in user (newest first). */
+    @GetMapping("/history/orders")
+    public ResponseEntity<ApiResponse<List<OrderHistoryDto>>> getOrderHistory() {
+        return ResponseEntity.ok(ApiResponse.ok(authService.getOrderHistory()));
     }
 
     @PutMapping("/profile")

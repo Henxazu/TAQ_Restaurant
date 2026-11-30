@@ -10,6 +10,8 @@ import com.university.restaurant.dto.request.UpdateProfileRequest;
 import com.university.restaurant.dto.response.AuthUserDto;
 import com.university.restaurant.dto.response.UserProfileDto;
 import com.university.restaurant.entity.User;
+import com.university.restaurant.dto.response.OrderHistoryDto;
+import com.university.restaurant.repository.OrderRepository;
 import com.university.restaurant.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -39,6 +41,7 @@ public class AuthService {
     private final UserRepository userRepo;
     private final PasswordEncoder passEncoder;
     private final SecurityContextRepository contextRepo;
+    private final OrderRepository orderRepo;
 
     /*
      * [M1]
@@ -120,6 +123,15 @@ public class AuthService {
 
     public UserProfileDto getProfile() {
         return UserProfileDto.fromEntity(getAuthenticatedUserEntity());
+    }
+
+    /** Dining order history of the current user only (session isolation), newest first. */
+    public List<OrderHistoryDto> getOrderHistory() {
+        User entity = getAuthenticatedUserEntity();
+        return orderRepo.findHistoryByCustomerId(entity.getId())
+                .stream()
+                .map(OrderHistoryDto::fromEntity)
+                .toList();
     }
 
     @Transactional
