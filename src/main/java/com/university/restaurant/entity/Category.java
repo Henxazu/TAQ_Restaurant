@@ -6,33 +6,43 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
 
 /**
  * [M1] [Shared JPA Entity - Locked Week 1]
- * Menu category (Main Course, Drinks...). Only active categories are shown on the public menu.
+ * Maps to the `categories` table in MySQL 8.0.
  */
 @Entity
-@Table(name = "categories",
-        uniqueConstraints = @UniqueConstraint(name = "uk_categories_name", columnNames = "name"))
+@Table(name = "categories")
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Category {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 60)
+    @Column(name = "name", nullable = false, unique = true, length = 80)
     private String name;
 
-    @Column(length = 255)
+    @Column(name = "description", length = 255)
     private String description;
 
     @Column(name = "is_active", nullable = false)
-    private boolean isActive = true;
+    @Builder.Default
+    private Boolean isActive = true;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 }

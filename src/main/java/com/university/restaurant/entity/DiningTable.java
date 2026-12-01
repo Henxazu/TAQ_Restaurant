@@ -8,45 +8,51 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
  * [M3] [Shared JPA Entity - Locked Week 1]
- * Physical table of the dining room. {@code version} adds optimistic locking so two staff members
- * cannot assign the same table to two bookings at once (US-STAFF-01 edge case).
+ * Maps to the `dining_tables` table. {@code version} gives optimistic locking so
+ * two staff members cannot assign the same table at once (US-STAFF-01 edge case).
  */
 @Entity
-@Table(name = "dining_tables",
-        uniqueConstraints = @UniqueConstraint(name = "uk_dining_tables_code", columnNames = "table_code"))
+@Table(name = "dining_tables", indexes = {
+        @Index(name = "idx_tables_status", columnList = "status")
+})
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class DiningTable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Business code shown on the staff grid, e.g. T-01. */
-    @Column(name = "table_code", nullable = false, length = 20)
+    @Column(name = "table_code", nullable = false, unique = true, length = 20)
     private String tableCode;
 
-    @Column(nullable = false)
+    /** Seat capacity, must be >= 1 (US-ADMIN-02). */
+    @Column(name = "capacity", nullable = false)
     private Integer capacity;
 
-    @Column(length = 30)
+    @Column(name = "zone", length = 50)
     private String zone;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(name = "status", nullable = false)
+    @Builder.Default
     private TableStatus status = TableStatus.AVAILABLE;
 
     @Version
-    @Column(nullable = false)
-    private Integer version = 0;
+    @Column(name = "version", nullable = false)
+    private Long version;
 }

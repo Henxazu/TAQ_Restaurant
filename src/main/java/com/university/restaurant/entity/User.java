@@ -1,6 +1,7 @@
 package com.university.restaurant.entity;
 
 import com.university.restaurant.common.enums.RoleType;
+import com.university.restaurant.common.enums.UserStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -8,62 +9,63 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
 /**
  * [M1] [Shared JPA Entity - Locked Week 1]
- * Account for customers, staff and admins. {@code locked = true} blocks sign-in and staff actions.
+ * Maps to the `users` table in MySQL 8.0.
  */
 @Entity
-@Table(name = "users",
-        uniqueConstraints = {
-                @UniqueConstraint(name = "uk_users_email", columnNames = "email"),
-                @UniqueConstraint(name = "uk_users_phone", columnNames = "phone")
-        })
+@Table(name = "users", indexes = {
+        @Index(name = "idx_users_role_status", columnList = "role, status")
+})
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class User {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 
-    @Column(nullable = false, length = 120)
+    @Column(name = "email", nullable = false, unique = true, length = 120)
     private String email;
 
-    /** 10 digits, unique. */
-    @Column(nullable = false, length = 10)
+    @Column(name = "phone", nullable = false, unique = true, length = 15)
     private String phone;
 
-    /** BCrypt hash - never the raw password. */
-    @Column(nullable = false, length = 100)
+    @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(name = "role", nullable = false)
+    @Builder.Default
     private RoleType role = RoleType.ROLE_CUSTOMER;
 
-    @Column(nullable = false)
-    private boolean locked = false;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    @Builder.Default
+    private UserStatus status = UserStatus.ACTIVE;
 
-    @Column(nullable = false)
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @PrePersist
-    void onCreate() {
-        if (createdAt == null) {
-            createdAt = LocalDateTime.now();
-        }
-    }
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
 }

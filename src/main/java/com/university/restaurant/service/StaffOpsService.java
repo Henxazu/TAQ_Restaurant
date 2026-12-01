@@ -2,6 +2,7 @@ package com.university.restaurant.service;
 
 import com.university.restaurant.common.enums.OrderItemStatus;
 import com.university.restaurant.common.enums.OrderStatus;
+import com.university.restaurant.common.enums.PaymentMethod;
 import com.university.restaurant.common.enums.ReservationStatus;
 import com.university.restaurant.common.enums.TableStatus;
 import com.university.restaurant.common.exception.BusinessException;
@@ -371,7 +372,7 @@ public class StaffOpsService {
         }
 
         order.setTotalAmount(billableTotal(items));
-        order.setPaymentMethod(method);
+        order.setPaymentMethod(PaymentMethod.valueOf(method));
         order.setPaidAt(LocalDateTime.now(ZONE));
         order.setStatus(OrderStatus.PAID);
         Order paid = orderRepository.save(order);
@@ -433,10 +434,18 @@ public class StaffOpsService {
         BigDecimal total = BigDecimal.ZERO;
         for (OrderItem item : items) {
             if (item.getStatus() != OrderItemStatus.CANCELLED) {
-                total = total.add(item.lineTotal());
+                total = total.add(lineTotal(item));
             }
         }
         return total;
+    }
+
+    /** unitPrice x quantity, null-safe. Lives here so the shared OrderItem entity stays untouched. */
+    private BigDecimal lineTotal(OrderItem item) {
+        if (item.getUnitPrice() == null || item.getQuantity() == null) {
+            return BigDecimal.ZERO;
+        }
+        return item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
     }
 
     private TableNodeDto toTableNode(DiningTable table, Reservation booking, Order order) {
@@ -475,7 +484,7 @@ public class StaffOpsService {
             for (OrderItem item : preOrder.getItems()) {
                 if (item.getStatus() != OrderItemStatus.CANCELLED) {
                     preOrderItems++;
-                    preOrderTotal = preOrderTotal.add(item.lineTotal());
+                    preOrderTotal = preOrderTotal.add(lineTotal(item));
                 }
             }
         }
@@ -519,7 +528,7 @@ public class StaffOpsService {
                 item.getMenuItem() == null ? null : item.getMenuItem().getName(),
                 item.getQuantity(),
                 item.getUnitPrice(),
-                item.lineTotal(),
+                lineTotal(item),
                 item.getStatus());
     }
 
@@ -543,7 +552,7 @@ public class StaffOpsService {
                 table == null ? null : table.getTableCode(),
                 customerNameOf(order),
                 order.getStatus(),
-                order.getPaymentMethod(),
+                order.getPaymentMethod() == null ? null : order.getPaymentMethod().name(),
                 order.getPaidAt() != null ? order.getPaidAt() : order.getCreatedAt(),
                 order.getPaidAt(),
                 lines,

@@ -3,6 +3,7 @@ package com.university.restaurant.service;
 import com.university.restaurant.common.enums.ReservationStatus;
 import com.university.restaurant.common.enums.RoleType;
 import com.university.restaurant.common.enums.TableStatus;
+import com.university.restaurant.common.enums.UserStatus;
 import com.university.restaurant.common.exception.BusinessException;
 import com.university.restaurant.dto.request.DiningTableRequest;
 import com.university.restaurant.dto.request.StaffAccountRequest;
@@ -120,7 +121,7 @@ public class TableAdminService {
 
     @Transactional(readOnly = true)
     public List<StaffAccountDto> listStaff() {
-        return userRepository.findByRoleOrderByFullNameAsc(RoleType.ROLE_STAFF).stream()
+        return userRepository.findByRoleOrderByCreatedAtDesc(RoleType.ROLE_STAFF).stream()
                 .map(this::toStaffDto)
                 .toList();
     }
@@ -145,7 +146,7 @@ public class TableAdminService {
         user.setPhone(phone);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setRole(RoleType.ROLE_STAFF);
-        user.setLocked(false);
+        user.setStatus(UserStatus.ACTIVE);
         return toStaffDto(userRepository.save(user));
     }
 
@@ -177,7 +178,7 @@ public class TableAdminService {
         if (locked && actorEmail != null && actorEmail.equalsIgnoreCase(user.getEmail())) {
             throw BusinessException.badRequest("You cannot lock your own account.");
         }
-        user.setLocked(locked);
+        user.setStatus(locked ? UserStatus.LOCKED : UserStatus.ACTIVE);
         return toStaffDto(userRepository.save(user));
     }
 
@@ -226,6 +227,6 @@ public class TableAdminService {
 
     private StaffAccountDto toStaffDto(User user) {
         return new StaffAccountDto(user.getId(), user.getFullName(), user.getEmail(),
-                user.getPhone(), user.isLocked(), user.getCreatedAt());
+                user.getPhone(), user.getStatus() == UserStatus.LOCKED, user.getCreatedAt());
     }
 }
