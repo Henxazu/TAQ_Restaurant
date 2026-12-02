@@ -242,18 +242,10 @@ public class StaffOpsService {
         DiningTable table = diningTableRepository.findById(tableId)
                 .orElseThrow(() -> BusinessException.notFound("Table " + tableId + " was not found."));
 
-        if (table.getStatus() != TableStatus.AVAILABLE) {
-            throw BusinessException.conflict("Table " + table.getTableCode()
-                    + " is not free. Current status: " + table.getStatus());
-        }
-
-        int capacity = table.getCapacity() == null ? 0 : table.getCapacity();
-        if (capacity < reservation.getGuestCount()) {
-            throw BusinessException.badRequest("Table " + table.getTableCode() + " has " + capacity
-                    + " seats but the booking is for " + reservation.getGuestCount() + " guests.");
-        }
-
         // No other booking of this table may be close in time.
+        // This runs before the availability check, because a confirmed booking
+        // already puts the table in RESERVED, and then "is not free" would hide
+        // the real problem: the two bookings are too close together.
         for (Reservation other : reservationRepository.findByDiningTableId(tableId)) {
             if (other.getId().equals(reservationId)) {
                 continue;
@@ -269,6 +261,17 @@ public class StaffOpsService {
                 throw BusinessException.conflict("Table " + table.getTableCode()
                         + " already has a booking at " + other.getReservationDateTime() + ".");
             }
+        }
+
+        if (table.getStatus() != TableStatus.AVAILABLE) {
+            throw BusinessException.conflict("Table " + table.getTableCode()
+                    + " is not free. Current status: " + table.getStatus());
+        }
+
+        int capacity = table.getCapacity() == null ? 0 : table.getCapacity();
+        if (capacity < reservation.getGuestCount()) {
+            throw BusinessException.badRequest("Table " + table.getTableCode() + " has " + capacity
+                    + " seats but the booking is for " + reservation.getGuestCount() + " guests.");
         }
 
         table.setStatus(TableStatus.RESERVED);
@@ -671,8 +674,13 @@ public class StaffOpsService {
         List<OrderItem> items = orderItemRepository.findByOrderIdOrderByIdAsc(order.getId());
 
         List<StaffOrderItemDto> lines = new ArrayList<>();
+        int chargedLines = 0;
         for (OrderItem item : items) {
             lines.add(toStaffOrderItem(item));
+            // A cancelled dish stays printed on the receipt, but it is not charged.
+            if (item.getStatus() != OrderItemStatus.CANCELLED) {
+                chargedLines++;
+            }
         }
 
         BigDecimal total = calculateTotal(items);
@@ -709,7 +717,7 @@ public class StaffOpsService {
                 issuedAt,
                 order.getPaidAt(),
                 lines,
-                lines.size(),
+                chargedLines,
                 total,
                 total);
     }

@@ -21,6 +21,8 @@ public class InvoiceDto {
     private LocalDateTime issuedAt;
     private LocalDateTime paidAt;
     private List<StaffOrderItemDto> items;
+
+    /** Lines that are actually charged. A cancelled dish is printed but not counted. */
     private int itemCount;
     private BigDecimal subtotal;
     private BigDecimal grandTotal;
