@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * [M2 / M3] Database access for bookings.
@@ -41,4 +42,13 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     // How many bookings have one of these statuses and were created in this period? (report)
     long countByStatusInAndCreatedAtBetween(Collection<ReservationStatus> statuses,
                                            LocalDateTime from, LocalDateTime to);
+
+    // M2: a customer's own bookings, latest first.
+    List<Reservation> findByCustomerIdOrderByReservationDateTimeDesc(Long customerId);
+
+    // M2: one booking, only if it belongs to this customer.
+    Optional<Reservation> findByIdAndCustomerId(Long id, Long customerId);
+
+    // M2: used to block overlapping bookings by the same customer.
+    List<Reservation> findByCustomerIdAndStatusIn(Long customerId, Collection<ReservationStatus> statuses);
 }
