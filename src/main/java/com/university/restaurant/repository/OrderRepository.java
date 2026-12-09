@@ -46,4 +46,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     // M2: a customer's open bills, newest first.
     List<Order> findByCustomerIdAndStatusInOrderByIdDesc(Long customerId, Collection<OrderStatus> statuses);
+
+    // M2: one order, only if it belongs to this customer (strict ownership isolation).
+    Optional<Order> findByIdAndCustomerId(Long id, Long customerId);
 }

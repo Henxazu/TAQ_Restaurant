@@ -2,6 +2,7 @@ package com.university.restaurant.controller;
 
 import com.university.restaurant.common.exception.BusinessException;
 import com.university.restaurant.common.response.ApiResponse;
+import com.university.restaurant.dto.request.AddOrderItemsRequest;
 import com.university.restaurant.dto.request.AssignTableRequest;
 import com.university.restaurant.dto.request.CheckoutRequest;
 import com.university.restaurant.dto.request.RejectReservationRequest;
@@ -13,6 +14,7 @@ import com.university.restaurant.dto.response.PendingReservationDto;
 import com.university.restaurant.dto.response.StaffDashboardDto;
 import com.university.restaurant.dto.response.StaffOrderItemDto;
 import com.university.restaurant.service.StaffOpsService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -102,6 +104,14 @@ public class StaffOpsController {
     public ApiResponse<PendingReservationDto> markNoShow(@PathVariable("id") Long reservationId) {
         PendingReservationDto result = staffOpsService.markNoShow(reservationId);
         return ApiResponse.ok("Reservation marked as no-show", result);
+    }
+
+    // Staff adds extra dishes to an active table order.
+    @PostMapping("/orders/{id}/items")
+    public ApiResponse<ActiveOrderDto> addOrderItems(@PathVariable("id") Long orderId,
+                                                     @Valid @RequestBody AddOrderItemsRequest request) {
+        ActiveOrderDto order = staffOpsService.addItemsToOrder(orderId, request.getItems());
+        return ApiResponse.ok("Dishes added", order);
     }
 
     // US-STAFF-02: move a dish forward.

@@ -6,7 +6,9 @@ import com.university.restaurant.common.enums.ReservationStatus;
 import com.university.restaurant.common.enums.TableStatus;
 import com.university.restaurant.common.exception.BusinessException;
 import com.university.restaurant.dto.request.CartItemDto;
+import com.university.restaurant.dto.response.InvoiceDto;
 import com.university.restaurant.dto.response.OrderPollDto;
+import com.university.restaurant.dto.response.StaffOrderItemDto;
 import com.university.restaurant.entity.MenuItem;
 import com.university.restaurant.entity.Order;
 import com.university.restaurant.entity.OrderItem;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -31,6 +34,56 @@ public class CustomerOrderService {
     private final OrderItemRepository orderItemRepository;
     private final MenuItemRepository menuItemRepository;
     private final AuthService authService;
+
+    /** Returns the customer's own invoice (same contract as /api/v1/staff/orders/{id}/invoice). */
+    @Transactional(readOnly = true)
+    public InvoiceDto getOwnInvoice(Long orderId) {
+        Long customerId = authService.getAuthenticatedUserEntity().getId();
+        Order order = orderRepository.findByIdAndCustomerId(orderId, customerId)
+                .orElseThrow(() -> BusinessException.notFound("Bill " + orderId + " was not found."));
+
+        List<OrderItem> items = orderItemRepository.findByOrderIdOrderByIdAsc(orderId);
+        List<StaffOrderItemDto> lines = items.stream().map(OrderPollDto::toItem).toList();
+        int chargedLines = (int) items.stream()
+                .filter(i -> i.getStatus() != OrderItemStatus.CANCELLED)
+                .count();
+        BigDecimal subtotal = items.stream()
+                .filter(i -> i.getStatus() != OrderItemStatus.CANCELLED)
+                .map(i -> i.getUnitPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        String tableCode = null;
+        if (order.getDiningTable() != null) {
+            tableCode = order.getDiningTable().getTableCode();
+        } else if (order.getReservation() != null && order.getReservation().getDiningTable() != null) {
+            tableCode = order.getReservation().getDiningTable().getTableCode();
+        }
+
+        String invoiceNumber;
+        if (order.getPaidAt() == null) {
+            invoiceNumber = "INV-DRAFT-" + order.getId();
+        } else {
+            String date = order.getPaidAt().toLocalDate().toString().replace("-", "");
+            invoiceNumber = "INV-" + date + "-" + String.format("%05d", order.getId());
+        }
+
+        String paymentMethod = order.getPaymentMethod() == null ? null : order.getPaymentMethod().name();
+        LocalDateTime issuedAt = order.getPaidAt() == null ? order.getCreatedAt() : order.getPaidAt();
+
+        return new InvoiceDto(
+                order.getId(),
+                invoiceNumber,
+                tableCode,
+                order.getCustomer().getFullName(),
+                order.getStatus(),
+                paymentMethod,
+                issuedAt,
+                order.getPaidAt(),
+                lines,
+                chargedLines,
+                subtotal,
+                subtotal);
+    }
 
     /** Returns null when the customer is not dining right now. */
     @Transactional(readOnly = true)
@@ -47,6 +100,9 @@ public class CustomerOrderService {
     @Transactional
     public OrderPollDto cancelItem(Long itemId) {
         Order order = requireOpenOrder();
+        if (order.getStatus() != OrderStatus.ACTIVE) {
+            throw BusinessException.conflict("Cannot cancel dishes once the bill has been requested.");
+        }
         OrderItem item = order.getItems().stream()
                 .filter(i -> i.getId().equals(itemId))
                 .findFirst()
@@ -82,13 +138,19 @@ public class CustomerOrderService {
         return OrderPollDto.fromEntity(orderRepository.save(order));
     }
 
-    /** Builds a PENDING line with today's price; rejects dishes that cannot be ordered. */
-    public OrderItem newLine(Order order, CartItemDto line) {
-        MenuItem dish = menuItemRepository.findActiveById(line.getMenuItemId())
-                .orElseThrow(() -> BusinessException.notFound("Dish " + line.getMenuItemId() + " was not found."));
+    /** Validates that a dish exists, is not soft-deleted, is available, and belongs to an active category. */
+    public MenuItem requireOrderableDish(Long menuItemId) {
+        MenuItem dish = menuItemRepository.findActiveById(menuItemId)
+                .orElseThrow(() -> BusinessException.notFound("Dish " + menuItemId + " was not found."));
         if (!Boolean.TRUE.equals(dish.getIsAvailable()) || !Boolean.TRUE.equals(dish.getCategory().getIsActive())) {
             throw BusinessException.conflict("'" + dish.getName() + "' is out of stock. Please remove it.");
         }
+        return dish;
+    }
+
+    /** Builds a PENDING line with today's price; rejects dishes that cannot be ordered. */
+    public OrderItem newLine(Order order, CartItemDto line) {
+        MenuItem dish = requireOrderableDish(line.getMenuItemId());
         return OrderItem.builder()
                 .order(order)
                 .menuItem(dish)
