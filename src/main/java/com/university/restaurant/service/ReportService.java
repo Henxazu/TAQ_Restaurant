@@ -4,6 +4,7 @@ import com.university.restaurant.common.enums.OrderItemStatus;
 import com.university.restaurant.common.enums.OrderStatus;
 import com.university.restaurant.common.enums.ReservationStatus;
 import com.university.restaurant.common.exception.BusinessException;
+import com.university.restaurant.dto.response.DailyRevenueDto;
 import com.university.restaurant.dto.response.RevenueSummaryDto;
 import com.university.restaurant.dto.response.TopDishDto;
 import com.university.restaurant.entity.Order;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -26,10 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * [M3] The admin report: money earned, bookings made and the 5 best dishes.
- *
- * Everything is calculated with simple loops over the paid bills of the period,
- * so the code is easy to read and easy to explain.
+ * [M3] The admin report: money earned, AOV, daily revenue series, bookings made, and the 5 best dishes.
  */
 @Service
 public class ReportService {
@@ -63,14 +62,33 @@ public class ReportService {
         LocalDateTime from = start.atStartOfDay();
         LocalDateTime to = end.plusDays(1).atStartOfDay().minusSeconds(1);
 
-        // ---- money: only PAID bills, counted by paidAt ----
+        // ---- money & per-day aggregation: only PAID bills, counted by paidAt ----
         List<Order> paidOrders = orderRepository.findByStatusAndPaidAtBetween(OrderStatus.PAID, from, to);
 
         BigDecimal totalRevenue = BigDecimal.ZERO;
+        Map<LocalDate, BigDecimal> revenueByDay = new HashMap<>();
+        Map<LocalDate, Long> ordersByDay = new HashMap<>();
+
         for (Order order : paidOrders) {
-            if (order.getTotalAmount() != null) {
-                totalRevenue = totalRevenue.add(order.getTotalAmount());
+            BigDecimal amount = order.getTotalAmount() == null ? BigDecimal.ZERO : order.getTotalAmount();
+            totalRevenue = totalRevenue.add(amount);
+            if (order.getPaidAt() != null) {
+                LocalDate day = order.getPaidAt().toLocalDate();
+                revenueByDay.put(day, revenueByDay.getOrDefault(day, BigDecimal.ZERO).add(amount));
+                ordersByDay.put(day, ordersByDay.getOrDefault(day, 0L) + 1L);
             }
+        }
+
+        BigDecimal averageOrderValue = paidOrders.isEmpty()
+                ? BigDecimal.ZERO
+                : totalRevenue.divide(BigDecimal.valueOf(paidOrders.size()), 2, RoundingMode.HALF_UP);
+
+        List<DailyRevenueDto> dailyRevenue = new ArrayList<>();
+        for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
+            dailyRevenue.add(new DailyRevenueDto(
+                    day,
+                    revenueByDay.getOrDefault(day, BigDecimal.ZERO),
+                    ordersByDay.getOrDefault(day, 0L)));
         }
 
         // ---- bookings: completed and cancelled, counted by createdAt ----
@@ -85,6 +103,7 @@ public class ReportService {
 
         // ---- top dishes: count every non-cancelled dish line ----
         Map<Long, String> dishNames = new HashMap<>();
+        Map<Long, String> dishImages = new HashMap<>();
         Map<Long, Long> dishQuantities = new HashMap<>();
         Map<Long, BigDecimal> dishRevenues = new HashMap<>();
 
@@ -99,6 +118,7 @@ public class ReportService {
 
                 Long dishId = item.getMenuItem().getId();
                 dishNames.put(dishId, item.getMenuItem().getName());
+                dishImages.put(dishId, item.getMenuItem().getImageUrl());
 
                 long oldQuantity = dishQuantities.getOrDefault(dishId, 0L);
                 int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
@@ -114,11 +134,10 @@ public class ReportService {
 
         List<TopDishDto> topDishes = new ArrayList<>();
         for (Long dishId : dishNames.keySet()) {
-            topDishes.add(new TopDishDto(dishId, dishNames.get(dishId),
+            topDishes.add(new TopDishDto(dishId, dishNames.get(dishId), dishImages.get(dishId),
                     dishQuantities.get(dishId), dishRevenues.get(dishId)));
         }
 
-        // Biggest seller first.
         Collections.sort(topDishes, new Comparator<TopDishDto>() {
             @Override
             public int compare(TopDishDto first, TopDishDto second) {
@@ -130,7 +149,7 @@ public class ReportService {
             topDishes = new ArrayList<>(topDishes.subList(0, TOP_DISH_LIMIT));
         }
 
-        return new RevenueSummaryDto(start, end, totalRevenue, paidOrders.size(),
-                completedBookings, cancelledBookings, topDishes);
+        return new RevenueSummaryDto(start, end, totalRevenue, averageOrderValue, paidOrders.size(),
+                completedBookings, cancelledBookings, dailyRevenue, topDishes);
     }
 }

@@ -4,10 +4,12 @@ import com.university.restaurant.common.enums.ReservationStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * One booking in the staff booking list.
- * preOrderItemCount / preOrderTotal show food the guest ordered before arriving.
+ * preOrderItemCount / preOrderTotal / preOrderItems show food the guest ordered before arriving.
  */
 public class PendingReservationDto {
 
@@ -25,11 +27,22 @@ public class PendingReservationDto {
     private LocalDateTime createdAt;
     private int preOrderItemCount;
     private BigDecimal preOrderTotal;
+    private List<StaffOrderItemDto> preOrderItems;
 
     public PendingReservationDto(Long id, String customerName, String customerPhone, Integer guestCount,
                                  LocalDateTime reservationDateTime, String specialNotes,
                                  ReservationStatus status, Long assignedTableId, String assignedTableCode,
                                  LocalDateTime createdAt, int preOrderItemCount, BigDecimal preOrderTotal) {
+        this(id, customerName, customerPhone, guestCount, reservationDateTime, specialNotes,
+                status, assignedTableId, assignedTableCode, createdAt,
+                preOrderItemCount, preOrderTotal, Collections.emptyList());
+    }
+
+    public PendingReservationDto(Long id, String customerName, String customerPhone, Integer guestCount,
+                                 LocalDateTime reservationDateTime, String specialNotes,
+                                 ReservationStatus status, Long assignedTableId, String assignedTableCode,
+                                 LocalDateTime createdAt, int preOrderItemCount, BigDecimal preOrderTotal,
+                                 List<StaffOrderItemDto> preOrderItems) {
         this.id = id;
         this.customerName = customerName;
         this.customerPhone = customerPhone;
@@ -42,6 +55,7 @@ public class PendingReservationDto {
         this.createdAt = createdAt;
         this.preOrderItemCount = preOrderItemCount;
         this.preOrderTotal = preOrderTotal;
+        this.preOrderItems = preOrderItems == null ? Collections.emptyList() : preOrderItems;
     }
 
     public Long getId() {
@@ -90,5 +104,9 @@ public class PendingReservationDto {
 
     public BigDecimal getPreOrderTotal() {
         return preOrderTotal;
+    }
+
+    public List<StaffOrderItemDto> getPreOrderItems() {
+        return preOrderItems;
     }
 }

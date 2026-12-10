@@ -57,7 +57,13 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/auth/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/v1/menu/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                .requestMatchers("/", "/error", "/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers("/error", "/favicon.ico", "/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers(HttpMethod.GET,
+                        "/", "/index.html",
+                        "/menu",
+                        "/staff/dashboard", "/staff/index.html",
+                        "/staff/invoice", "/staff/invoice.html",
+                        "/admin/dashboard", "/admin/index.html").permitAll()
                 .requestMatchers("/api/v1/customer/**").hasRole("CUSTOMER")
                 .requestMatchers("/api/v1/staff/**").hasAnyRole("STAFF", "ADMIN")
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

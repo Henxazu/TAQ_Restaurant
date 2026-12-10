@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -92,6 +93,11 @@ class StaffOpsIntegrationTest extends IntegrationTestBase {
         long res1 = createBooking(cust1, 1, 18, 4, null);
         long res2 = createBooking(cust2, 1, 19, 4, null);
 
+        // Table-only booking exposes empty preOrderItems list (never null)
+        send(get("/api/v1/staff/reservations"), staff, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].preOrderItems", hasSize(0)));
+
         // Capacity < guestCount rejected (400)
         send(post("/api/v1/staff/reservations/" + res1 + "/assign"), staff,
                 Map.of("tableId", smallTable.getId()))
@@ -149,6 +155,13 @@ class StaffOpsIntegrationTest extends IntegrationTestBase {
         DiningTable table = createTable("S-04", 4);
 
         long resId = createBooking(customer, 1, 18, 2, steak);
+        // Pre-order booking exposes preOrderItems on dashboard and reservations endpoint
+        send(get("/api/v1/staff/dashboard"), staff, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.pendingReservations[0].preOrderItems", hasSize(1)))
+                .andExpect(jsonPath("$.data.pendingReservations[0].preOrderItems[0].name", is("Beef Steak")))
+                .andExpect(jsonPath("$.data.pendingReservations[0].preOrderItems[0].quantity", is(2)));
+
         send(post("/api/v1/staff/reservations/" + resId + "/assign"), staff,
                 Map.of("tableId", table.getId())).andExpect(status().isOk());
 

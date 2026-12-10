@@ -204,7 +204,8 @@
             function (v) {
                 api('POST', '/auth/login', v).then(function (user) {
                     if (user.role !== 'ROLE_CUSTOMER') {
-                        return api('POST', '/auth/logout').then(function () { toast('These pages are for customers only.'); });
+                        window.location.assign(user.redirectUrl || (user.role === 'ROLE_ADMIN' ? '/admin/dashboard' : '/staff/dashboard'));
+                        return;
                     }
                     me = user;
                     if (location.hash === '#menu') { route(); } else { location.hash = 'menu'; }
@@ -300,7 +301,13 @@
 
     window.addEventListener('hashchange', route);
     api('GET', '/auth/me')
-        .then(function (user) { me = user.role === 'ROLE_CUSTOMER' ? user : null; })
-        .catch(function () { me = null; })
-        .then(route);
+        .then(function (user) {
+            if (user && user.role && user.role !== 'ROLE_CUSTOMER') {
+                window.location.replace(user.redirectUrl || (user.role === 'ROLE_ADMIN' ? '/admin/dashboard' : '/staff/dashboard'));
+                return;
+            }
+            me = user && user.role === 'ROLE_CUSTOMER' ? user : null;
+            route();
+        })
+        .catch(function () { me = null; route(); });
 })();
