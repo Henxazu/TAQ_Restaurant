@@ -2,6 +2,7 @@ package com.university.restaurant.controller;
 
 import com.university.restaurant.common.response.ApiResponse;
 import com.university.restaurant.dto.request.AddOrderItemsRequest;
+import com.university.restaurant.dto.response.InvoiceDto;
 import com.university.restaurant.dto.response.OrderPollDto;
 import com.university.restaurant.service.CustomerOrderService;
 import jakarta.validation.Valid;
@@ -42,5 +43,10 @@ public class CustomerOrderController {
     @PostMapping("/active/request-bill")
     public ApiResponse<OrderPollDto> requestBill() {
         return ApiResponse.ok("Bill requested", customerOrderService.requestBill());
+    }
+
+    @GetMapping("/{id}/invoice")
+    public ApiResponse<InvoiceDto> getOwnInvoice(@PathVariable Long id) {
+        return ApiResponse.ok("Invoice loaded", customerOrderService.getOwnInvoice(id));
     }
 }

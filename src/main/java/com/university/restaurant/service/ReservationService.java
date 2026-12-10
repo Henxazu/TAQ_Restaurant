@@ -46,6 +46,12 @@ public class ReservationService {
 
         checkTime(time);
         checkNoOverlap(customer.getId(), time);
+        // Validate every pre-order dish before saving the reservation (fail fast).
+        if (request.getItems() != null) {
+            for (CartItemDto line : request.getItems()) {
+                customerOrderService.requireOrderableDish(line.getMenuItemId());
+            }
+        }
 
         String notes = request.getSpecialNotes() == null ? null : request.getSpecialNotes().trim();
 

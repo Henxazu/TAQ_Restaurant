@@ -6,6 +6,7 @@ import com.university.restaurant.common.enums.PaymentMethod;
 import com.university.restaurant.common.enums.ReservationStatus;
 import com.university.restaurant.common.enums.TableStatus;
 import com.university.restaurant.common.exception.BusinessException;
+import com.university.restaurant.dto.request.CartItemDto;
 import com.university.restaurant.dto.response.ActiveOrderDto;
 import com.university.restaurant.dto.response.DashboardCountsDto;
 import com.university.restaurant.dto.response.DiningTableDto;
@@ -62,15 +63,18 @@ public class StaffOpsService {
     private final ReservationRepository reservationRepository;
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
+    private final CustomerOrderService customerOrderService;
 
     public StaffOpsService(DiningTableRepository diningTableRepository,
                            ReservationRepository reservationRepository,
                            OrderRepository orderRepository,
-                           OrderItemRepository orderItemRepository) {
+                           OrderItemRepository orderItemRepository,
+                           CustomerOrderService customerOrderService) {
         this.diningTableRepository = diningTableRepository;
         this.reservationRepository = reservationRepository;
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
+        this.customerOrderService = customerOrderService;
     }
 
     // =====================================================================
@@ -393,8 +397,37 @@ public class StaffOpsService {
     }
 
     // =====================================================================
-    // 3. KITCHEN (US-STAFF-02)
+    // 3. KITCHEN (US-STAFF-02) & STAFF ADD-ON ORDERING
     // =====================================================================
+
+    /**
+     * Append extra dishes to an active dine-in order on behalf of seated guests.
+     */
+    @Transactional
+    public ActiveOrderDto addItemsToOrder(Long orderId, List<CartItemDto> cart) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> BusinessException.notFound("Bill " + orderId + " was not found."));
+
+        if (order.getStatus() != OrderStatus.ACTIVE) {
+            throw BusinessException.conflict("Ordering is closed for this bill (" + order.getStatus() + ").");
+        }
+        if (cart == null || cart.isEmpty()) {
+            throw BusinessException.badRequest("Choose at least one dish.");
+        }
+
+        // Validate every dish before saving any of them.
+        List<OrderItem> lines = new ArrayList<>();
+        for (CartItemDto line : cart) {
+            lines.add(customerOrderService.newLine(order, line));
+        }
+        for (OrderItem line : lines) {
+            order.getItems().add(orderItemRepository.save(line));
+        }
+
+        order.setTotalAmount(calculateTotal(order.getItems()));
+        orderRepository.save(order);
+        return toActiveOrder(order);
+    }
 
     /**
      * Move one dish forward: PENDING -> COOKING -> SERVED, or PENDING -> CANCELLED.

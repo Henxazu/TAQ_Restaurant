@@ -1,9 +1,13 @@
 package com.university.restaurant;
 
+import com.university.restaurant.common.enums.OrderStatus;
 import com.university.restaurant.common.enums.ReservationStatus;
 import com.university.restaurant.common.enums.RoleType;
 import com.university.restaurant.common.enums.UserStatus;
+import com.university.restaurant.entity.MenuItem;
+import com.university.restaurant.entity.Order;
 import com.university.restaurant.entity.Reservation;
+import com.university.restaurant.repository.OrderRepository;
 import com.university.restaurant.repository.ReservationRepository;
 import com.university.restaurant.support.IntegrationTestBase;
 import org.junit.jupiter.api.Test;
@@ -14,8 +18,11 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -31,6 +38,7 @@ class ReservationIntegrationTest extends IntegrationTestBase {
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     @Autowired private ReservationRepository reservationRepository;
+    @Autowired private OrderRepository orderRepository;
 
     private MockHttpSession customerSession() throws Exception {
         return login(createUser(RoleType.ROLE_CUSTOMER, UserStatus.ACTIVE));
@@ -132,5 +140,61 @@ class ReservationIntegrationTest extends IntegrationTestBase {
     void staffCannotUseCustomerEndpoint() throws Exception {
         MockHttpSession staff = login(createUser(RoleType.ROLE_STAFF, UserStatus.ACTIVE));
         mockMvc.perform(get(URL).session(staff)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void preOrder_rejectsSoftDeletedAndInactiveCategoryAndInvalidQuantity() throws Exception {
+        MockHttpSession session = customerSession();
+
+        MenuItem deleted = createDish(createCategory(true), "Deleted Dish", true);
+        deleted.setIsDeleted(true);
+        menuItemRepository.save(deleted);
+
+        MenuItem inactiveCatDish = createDish(createCategory(false), "Seasonal Dish", true);
+        MenuItem validDish = createDish(createCategory(true), "Steak", true);
+
+        mockMvc.perform(post(URL).session(session).contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "reservationDateTime", tomorrowAt(18, 0).toString(),
+                                "guestCount", 2,
+                                "items", List.of(Map.of("menuItemId", deleted.getId(), "quantity", 1))))))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(post(URL).session(session).contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "reservationDateTime", tomorrowAt(18, 0).toString(),
+                                "guestCount", 2,
+                                "items", List.of(Map.of("menuItemId", inactiveCatDish.getId(), "quantity", 1))))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("Seasonal Dish")));
+
+        mockMvc.perform(post(URL).session(session).contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "reservationDateTime", tomorrowAt(18, 0).toString(),
+                                "guestCount", 2,
+                                "items", List.of(Map.of("menuItemId", validDish.getId(), "quantity", 21))))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cancel_alsoCancelsLinkedPreOrder() throws Exception {
+        MockHttpSession session = customerSession();
+        MenuItem dish = createDish(createCategory(true), "Spring Rolls", true);
+
+        String body = mockMvc.perform(post(URL).session(session).contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "reservationDateTime", tomorrowAt(18, 0).toString(),
+                                "guestCount", 3,
+                                "items", List.of(Map.of("menuItemId", dish.getId(), "quantity", 2))))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long reservationId = objectMapper.readTree(body).path("data").path("id").asLong();
+
+        mockMvc.perform(patch(URL + "/" + reservationId + "/cancel").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status", is("RES_CANCELLED")));
+
+        Order linkedOrder = orderRepository.findFirstByReservationIdOrderByIdDesc(reservationId).orElseThrow();
+        assertThat(linkedOrder.getStatus()).isEqualTo(OrderStatus.CANCELLED);
     }
 }

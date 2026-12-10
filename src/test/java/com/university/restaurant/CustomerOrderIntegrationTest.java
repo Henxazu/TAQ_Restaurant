@@ -19,6 +19,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -104,12 +105,58 @@ class CustomerOrderIntegrationTest extends IntegrationTestBase {
 
         send(post(ACTIVE + "/request-bill"), customer, null)
                 .andExpect(jsonPath("$.data.status", is("PAYMENT_REQUESTED")));
+        assertThat(tables.findById(table.getId()).orElseThrow().getStatus()).isEqualTo(TableStatus.PAYMENT_REQUESTED);
         send(post(ACTIVE + "/items"), customer, cart(dish, 1)).andExpect(status().isConflict());
+
+        // Staff settles payment -> table returns to AVAILABLE and customer no longer has an active order.
+        long orderId = order.path("orderId").asLong();
+        send(post("/api/v1/staff/orders/" + orderId + "/checkout"), staff, Map.of("paymentMethod", "CASH"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status", is("PAID")));
+        assertThat(tables.findById(table.getId()).orElseThrow().getStatus()).isEqualTo(TableStatus.AVAILABLE);
+        send(get(ACTIVE), customer, null).andExpect(jsonPath("$.data").doesNotExist());
+
+        // Owner can view own invoice (excludes cancelled line from itemCount & grandTotal); another customer cannot.
+        send(get("/api/v1/customer/orders/" + orderId + "/invoice"), customer, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status", is("PAID")))
+                .andExpect(jsonPath("$.data.itemCount", is(1)))
+                .andExpect(jsonPath("$.data.grandTotal", is(200000.0)));
+
+        MockHttpSession otherCustomer = as(RoleType.ROLE_CUSTOMER);
+        send(get("/api/v1/customer/orders/" + orderId + "/invoice"), otherCustomer, null)
+                .andExpect(status().isNotFound());
     }
 
     @Test
     void preOrder_rejectsSoldOutDish() throws Exception {
         MenuItem soldOut = createDish(createCategory(true), "Gone", false);
         book(as(RoleType.ROLE_CUSTOMER), 1, soldOut).andExpect(status().isConflict());
+    }
+
+    @Test
+    void requestBill_rejectsWhenZeroServedItems_andAddOnRejectsInvalidQuantity() throws Exception {
+        MockHttpSession customer = as(RoleType.ROLE_CUSTOMER);
+        MockHttpSession staff = as(RoleType.ROLE_STAFF);
+        MenuItem dish = createDish(createCategory(true), "Bun Cha", true);
+        DiningTable table = table("X-02");
+
+        long reservationId = data(book(customer, 1, dish).andExpect(status().isCreated())).path("id").asLong();
+        send(post("/api/v1/staff/reservations/" + reservationId + "/assign"), staff,
+                Map.of("tableId", table.getId())).andExpect(status().isOk());
+        send(post("/api/v1/staff/reservations/" + reservationId + "/check-in"), staff, null)
+                .andExpect(status().isOk());
+
+        // Quantity > 20 rejected
+        send(post(ACTIVE + "/items"), customer, cart(dish, 21)).andExpect(status().isBadRequest());
+
+        // Cancel the only item -> 0 SERVED items -> request bill rejected
+        JsonNode order = data(send(get(ACTIVE), customer, null).andExpect(status().isOk()));
+        long itemId = order.path("items").get(0).path("id").asLong();
+        send(patch(ACTIVE + "/items/" + itemId + "/cancel"), customer, null).andExpect(status().isOk());
+
+        send(post(ACTIVE + "/request-bill"), customer, null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", is("No dish has been served yet.")));
     }
 }
