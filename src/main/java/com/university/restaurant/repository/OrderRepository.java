@@ -43,4 +43,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     // Paid bills between two moments, used by the revenue report and Top-5 dishes.
     List<Order> findByStatusAndPaidAtBetween(OrderStatus status, LocalDateTime from, LocalDateTime to);
+
+    // M2: a customer's open bills, newest first.
+    List<Order> findByCustomerIdAndStatusInOrderByIdDesc(Long customerId, Collection<OrderStatus> statuses);
 }
