@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   mysql:
     image: mysql:8.0
@@ -7,9 +5,7 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: rootpassword
-      MYSQL_DATABASE: taq_restaurant
-      MYSQL_USER: taq_user
-      MYSQL_PASSWORD: taq_password
+      MYSQL_DATABASE: restaurant_management
       TZ: Asia/Ho_Chi_Minh
     ports:
       - "3306:3306"

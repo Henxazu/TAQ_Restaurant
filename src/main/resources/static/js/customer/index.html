@@ -3,16 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TAQ Restaurant</title>
+    <title>Menu &amp; Dining — TAQ Restaurant</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="/css/custom.css">
     <link rel="stylesheet" href="/js/customer/customer.css">
 </head>
-<body>
-    <header><a class="brand" href="#menu">TAQ Restaurant</a><nav id="nav"></nav></header>
-    <div id="toast" role="status"></div>
-    <main id="app"></main>
+<body class="portal-customer">
+    <header class="cust-topbar no-print" id="cust-topbar"></header>
+    <div id="cust-dining-banner" class="no-print" aria-live="polite"></div>
+    <main class="cust-main" id="app"></main>
+    <nav class="cust-bottombar no-print" id="cust-bottombar" aria-label="Mobile navigation"></nav>
+
+    <script src="/js/common/ui.js"></script>
     <script src="/js/customer-poll.js"></script>
-    <script src="/js/customer/app.js"></script>
+    <script src="/js/customer/views/menu.js"></script>
+    <script src="/js/customer/views/book.js"></script>
+    <script src="/js/customer/views/order.js"></script>
+    <script src="/js/customer/views/history.js"></script>
+    <script src="/js/customer/views/profile.js?v=2"></script>
+    <script src="/js/customer/app.js?v=2"></script>
 </body>
 </html>

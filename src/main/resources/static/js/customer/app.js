@@ -1,313 +1,169 @@
-/* [M2] Customer pages. All text is inserted as text nodes, never as HTML. */
-(function () {
+/**
+ * [M1/M2] Customer Portal router shell, shared cart state & top/bottom navigation (Task 15, <165 lines).
+ */
+(function (window) {
     'use strict';
 
-    var app = document.getElementById('app');
-    var me = null;
-    var poller = null;
-    var cart = loadCart();
+    var UI = window.UI, h = UI.h, api = UI.api, money = UI.money, toast = UI.toast;
+    var topbarEl = document.getElementById('cust-topbar');
+    var bannerEl = document.getElementById('cust-dining-banner');
+    var mainEl = document.getElementById('app');
+    var bottomEl = document.getElementById('cust-bottombar');
 
-    // ------------------------------------------------------------ helpers
-
-    function h(tag, attrs) {
-        var el = document.createElement(tag);
-        Object.keys(attrs || {}).forEach(function (key) {
-            var value = attrs[key];
-            if (value === null || value === undefined || value === false) { return; }
-            if (key.indexOf('on') === 0) { el.addEventListener(key.slice(2), value); }
-            else if (key === 'class') { el.className = value; }
-            else if (key === 'value') { el.value = value; }
-            else { el.setAttribute(key, value === true ? '' : value); }
-        });
-        Array.prototype.slice.call(arguments, 2).forEach(function add(child) {
-            if (Array.isArray(child)) { child.forEach(add); }
-            else if (child !== null && child !== undefined && child !== false) {
-                el.appendChild(child.nodeType ? child : document.createTextNode(String(child)));
-            }
-        });
-        // A select value only sticks once its options exist.
-        if (tag === 'select' && attrs && attrs.value !== undefined) { el.value = attrs.value; }
-        return el;
-    }
-
-    function show() {
-        app.replaceChildren.apply(app, Array.prototype.slice.call(arguments).filter(Boolean));
-    }
-
-    function toast(message) {
-        var box = document.getElementById('toast');
-        box.textContent = message;
-        box.style.display = 'block';
-        clearTimeout(box.timer);
-        box.timer = setTimeout(function () { box.style.display = 'none'; }, 4000);
-    }
-
-    function api(method, url, body) {
-        return fetch('/api/v1' + url, {
-            method: method,
-            headers: body ? { 'Content-Type': 'application/json' } : {},
-            body: body ? JSON.stringify(body) : undefined
-        }).then(function (response) {
-            return response.json().then(function (json) {
-                if (!response.ok || !json.success) {
-                    var details = json.data && !Array.isArray(json.data) ? Object.values(json.data).join('. ') : '';
-                    throw new Error(details || json.message || 'Request failed');
-                }
-                return json.data;
-            });
-        });
-    }
-
-    function fail(error) { toast(error.message); }
-
-    /** Calls the API, then runs next. */
-    function act(method, url, body, next) {
-        api(method, url, body).then(next || route).catch(fail);
-    }
-
-    function button(label, onclick, ghost, disabled) {
-        return h('button', { type: 'button', class: ghost ? 'ghost' : '', onclick: onclick, disabled: disabled }, label);
-    }
-
-    function badge(status) { return h('span', { class: 'badge ' + status }, status.replace(/_/g, ' ')); }
-    function money(value) { return Number(value || 0).toLocaleString('vi-VN') + 'đ'; }
-    function when(value) { return value ? value.replace('T', ' ').slice(0, 16) : ''; }
-
-    function table(headers, rows) {
-        return h('div', { class: 'card scroll' }, h('table', {},
-            h('tr', {}, headers.map(function (t) { return h('th', {}, t); })),
-            rows.map(function (cells) {
-                return h('tr', {}, cells.map(function (c) { return h('td', {}, c); }));
-            })));
-    }
-
-    /** fields: [name, label, type, value, options] */
-    function form(title, fields, submitLabel, onSubmit) {
-        var inputs = {};
-        var nodes = fields.map(function (f) {
-            var input;
-            if (f[2] === 'select') {
-                input = h('select', { value: f[3] }, f[4].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
-            } else if (f[2] === 'textarea') {
-                input = h('textarea', { value: f[3] || '' });
-            } else {
-                input = h('input', { type: f[2], value: f[3] === undefined || f[3] === null ? '' : f[3] });
-            }
-            inputs[f[0]] = input;
-            return h('label', {}, f[1], input);
-        });
-        return h('form', {
-            class: 'card', onsubmit: function (event) {
-                event.preventDefault();
-                var values = {};
-                Object.keys(inputs).forEach(function (k) { values[k] = inputs[k].value; });
-                onSubmit(values);
-            }
-        }, h('h2', {}, title), nodes, h('button', {}, submitLabel));
-    }
-
-    // ------------------------------------------------------------ cart
+    var ctx = {
+        me: null,
+        activeOrder: null,
+        poller: null,
+        cart: loadCart(),
+        soldOutDishName: null
+    };
 
     function loadCart() {
         try { return JSON.parse(sessionStorage.getItem('cart')) || {}; } catch (e) { return {}; }
     }
-
     function saveCart() {
-        try { sessionStorage.setItem('cart', JSON.stringify(cart)); } catch (e) { /* cart stays in memory */ }
+        try { sessionStorage.setItem('cart', JSON.stringify(ctx.cart)); } catch (e) { /* in-memory fallback */ }
     }
 
-    function changeCart(dish, delta) {
-        var line = cart[dish.id] || { name: dish.name, price: dish.price, quantity: 0 };
+    ctx.changeCart = function (dish, delta) {
+        var line = ctx.cart[dish.id] || { id: dish.id, name: dish.name, price: Number(dish.price), quantity: 0 };
         line.quantity = Math.min(20, line.quantity + delta);
-        if (line.quantity > 0) { cart[dish.id] = line; } else { delete cart[dish.id]; }
+        if (line.quantity > 0) { ctx.cart[dish.id] = line; } else { delete ctx.cart[dish.id]; }
+        ctx.soldOutDishName = null;
         saveCart();
-    }
+        drawChrome();
+    };
+    ctx.cartItems = function () {
+        return Object.keys(ctx.cart).map(function (id) { return { menuItemId: Number(id), quantity: ctx.cart[id].quantity }; });
+    };
+    ctx.cartCount = function () {
+        return Object.keys(ctx.cart).reduce(function (s, id) { return s + ctx.cart[id].quantity; }, 0);
+    };
+    ctx.cartTotal = function () {
+        return Object.keys(ctx.cart).reduce(function (s, id) { return s + ctx.cart[id].price * ctx.cart[id].quantity; }, 0);
+    };
+    ctx.emptyCart = function () { ctx.cart = {}; ctx.soldOutDishName = null; saveCart(); drawChrome(); };
 
-    function cartItems() {
-        return Object.keys(cart).map(function (id) { return { menuItemId: Number(id), quantity: cart[id].quantity }; });
-    }
-
-    function cartCard(redraw, actions) {
-        var total = 0;
-        var lines = Object.keys(cart).map(function (id) {
-            var line = cart[id];
-            total += line.price * line.quantity;
-            var dish = { id: id, name: line.name, price: line.price };
-            return h('div', { class: 'row' }, h('span', {}, line.name + ' × ' + line.quantity),
-                h('span', { class: 'actions' },
-                    button('−', function () { changeCart(dish, -1); redraw(); }, true),
-                    button('+', function () { changeCart(dish, 1); redraw(); }, true)));
-        });
-        return h('div', { class: 'card' }, h('h2', {}, 'Your cart'),
-            lines.length ? lines : h('p', {}, 'The cart is empty.'),
-            h('strong', {}, 'Total ' + money(total)), actions);
-    }
-
-    function emptyCart() { cart = {}; saveCart(); }
-
-    // ------------------------------------------------------------ public
-
-    function menuView() {
-        var filter = { categoryId: '', keyword: '', availableOnly: false };
-        var list = h('div', { class: 'grid' });
-        var side = h('div', {});
-        var customer = me && me.role === 'ROLE_CUSTOMER';
-        var dining = null;
-
-        function drawCart() {
-            if (!customer) { return; }
-            side.replaceChildren(cartCard(drawCart, h('div', { class: 'actions' },
-                h('a', { href: '#book' }, 'Book with these dishes'),
-                dining && button('Add to table ' + dining.tableCode, function () {
-                    act('POST', '/customer/orders/active/items', { items: cartItems() }, function () {
-                        emptyCart(); location.hash = 'order';
-                    });
-                }, false, !cartItems().length || dining.status !== 'ACTIVE'))));
-        }
-
-        function load() {
-            var query = '?keyword=' + encodeURIComponent(filter.keyword) + '&availableOnly=' + filter.availableOnly
-                + (filter.categoryId ? '&categoryId=' + filter.categoryId : '');
-            api('GET', '/menu' + query).then(function (dishes) {
-                list.replaceChildren.apply(list, dishes.length ? dishes.map(function (d) {
-                    return h('div', { class: 'card' },
-                        d.imageUrl && h('img', { src: d.imageUrl, alt: d.name }),
-                        h('small', {}, d.categoryName), h('h3', {}, d.name), h('p', {}, d.description || ''),
-                        h('div', { class: 'row' }, h('strong', {}, money(d.price)),
-                            !d.isAvailable ? h('span', { class: 'badge CANCELLED' }, 'Out of stock')
-                                : customer && button('+ Add', function () { changeCart(d, 1); drawCart(); })));
-                }) : [h('p', {}, 'No dishes found matching your criteria.')]);
-            }).catch(fail);
-        }
-
-        var category = h('select', { onchange: function (e) { filter.categoryId = e.target.value; load(); } },
-            h('option', { value: '' }, 'All categories'));
-        api('GET', '/menu/categories').then(function (cats) {
-            cats.forEach(function (c) { category.appendChild(h('option', { value: c.id }, c.name)); });
-        }).catch(fail);
-
-        show(h('h1', {}, 'Menu'),
-            h('div', { class: 'card grid' },
-                h('input', { placeholder: 'Search dishes', oninput: function (e) { filter.keyword = e.target.value; load(); } }),
-                category,
-                h('label', {}, h('input', { type: 'checkbox', onchange: function (e) { filter.availableOnly = e.target.checked; load(); } }), ' In stock only')),
-            side, list);
-        load();
-        drawCart();
-        if (customer) {
-            api('GET', '/customer/orders/active').then(function (o) { dining = o; drawCart(); }).catch(fail);
-        }
-    }
-
-    function loginView() {
-        show(form('Log in', [['email', 'Email or phone', 'text'], ['password', 'Password', 'password']], 'Log in',
-            function (v) {
-                api('POST', '/auth/login', v).then(function (user) {
-                    if (user.role !== 'ROLE_CUSTOMER') {
-                        window.location.assign(user.redirectUrl || (user.role === 'ROLE_ADMIN' ? '/admin/dashboard' : '/staff/dashboard'));
-                        return;
-                    }
-                    me = user;
-                    if (location.hash === '#menu') { route(); } else { location.hash = 'menu'; }
-                }).catch(fail);
-            }),
-        form('Create an account', [['fullName', 'Full name', 'text'], ['email', 'Email', 'email'],
-            ['phone', 'Phone (10 digits)', 'tel'], ['password', 'Password (letters and numbers)', 'password'],
-            ['confirmPassword', 'Confirm password', 'password']], 'Register',
-            function (v) {
-                act('POST', '/auth/register', v, function () { toast('Account created. Please log in.'); });
-            }));
-    }
-
-    // ------------------------------------------------------------ customer
-
-    function bookView() {
-        var side = h('div', {});
-        (function drawCart() { side.replaceChildren(cartCard(drawCart, h('p', {}, 'Dishes here are pre-ordered with the booking.'))); })();
-        show(form('Book a table', [['date', 'Date', 'date'], ['time', 'Time (10:00 to 21:30)', 'time'],
-            ['guestCount', 'Guests (1 to 12)', 'number', 2], ['specialNotes', 'Special notes', 'textarea']], 'Send booking',
-            function (v) {
-                act('POST', '/customer/reservations', {
-                    reservationDateTime: v.date && v.time ? v.date + 'T' + v.time + ':00' : null,
-                    guestCount: Number(v.guestCount), specialNotes: v.specialNotes, items: cartItems()
-                }, function () { emptyCart(); toast('Booking sent'); location.hash = 'bookings'; });
-            }), side);
-    }
-
-    function bookingsView() {
-        api('GET', '/customer/reservations').then(function (list) {
-            show(h('h1', {}, 'My bookings'), table(['Time', 'Guests', 'Status', 'Table', 'Notes', ''], list.map(function (r) {
-                return [when(r.reservationDateTime), r.guestCount, badge(r.status), r.tableCode || '-',
-                    r.rejectReason || r.specialNotes || '',
-                    r.status === 'RES_PENDING' && button('Cancel', function () {
-                        act('PATCH', '/customer/reservations/' + r.id + '/cancel');
-                    }, true)];
-            })));
-        }).catch(fail);
-    }
-
-    function orderView() {
-        function draw(order) {
-            if (!order) {
-                show(h('h1', {}, 'My table'), h('p', {}, 'You have no active table order. It appears after staff check you in.'));
-                return;
+    ctx.requireCustomer = function (pendingDish, returnHash) {
+        if (ctx.me && ctx.me.role === 'ROLE_CUSTOMER') { return true; }
+        try {
+            if (pendingDish) {
+                sessionStorage.setItem('taq_pending_add', JSON.stringify({
+                    id: pendingDish.id, name: pendingDish.name, price: pendingDish.price
+                }));
             }
-            show(h('h1', {}, 'Table ' + order.tableCode), h('p', {}, badge(order.status), ' Updates every 10 seconds'),
-                table(['Dish', 'Qty', 'Amount', 'Status', ''], order.items.map(function (i) {
-                    return [i.name, i.quantity, money(i.lineTotal), badge(i.status),
-                        i.status === 'PENDING' && order.status === 'ACTIVE' && button('Cancel', function () {
-                            act('PATCH', '/customer/orders/active/items/' + i.id + '/cancel', null, poller.refreshNow);
-                        }, true)];
-                })),
-                h('h2', {}, 'Total ' + money(order.totalAmount)),
-                h('div', { class: 'actions' }, button('Refresh', poller.refreshNow, true),
-                    button('Order more', function () { location.hash = 'menu'; }, true, order.status !== 'ACTIVE'),
-                    button('Request bill', function () {
-                        act('POST', '/customer/orders/active/request-bill', null, poller.refreshNow);
-                    }, false, order.status !== 'ACTIVE')));
-        }
-        poller = window.CustomerOrderPoll.create({ onData: draw, onError: fail });
-        poller.start();
-    }
-
-    // ------------------------------------------------------------ routing
-
-    // hash: [label, view, needs login]
-    var routes = {
-        menu: ['Menu', menuView, false],
-        book: ['Book a table', bookView, true],
-        bookings: ['My bookings', bookingsView, true],
-        order: ['My table', orderView, true]
+            sessionStorage.setItem('taq_return_url', '/menu' + (returnHash || '#menu'));
+        } catch (e) { /* ignore */ }
+        window.location.assign('/');
+        return false;
     };
 
-    function drawNav() {
-        var current = location.hash.slice(1) || 'menu';
-        var nav = document.getElementById('nav');
-        nav.replaceChildren.apply(nav, Object.keys(routes).filter(function (k) { return me || !routes[k][2]; }).map(function (k) {
-            return h('a', { href: '#' + k, class: k === current ? 'on' : '' }, routes[k][0]);
-        }).concat(me ? button('Log out', function () {
-            act('POST', '/auth/logout', null, function () { me = null; emptyCart(); location.hash = 'menu'; route(); });
-        }, true) : h('a', { href: '#login' }, 'Log in')));
+    ctx.refreshActiveOrder = function () {
+        if (!ctx.me) { ctx.activeOrder = null; drawChrome(); return Promise.resolve(null); }
+        return api('GET', '/customer/orders/active')
+            .then(function (ord) { ctx.activeOrder = ord || null; drawChrome(); return ctx.activeOrder; })
+            .catch(function () { ctx.activeOrder = null; drawChrome(); return null; });
+    };
+
+    function currentRoute() {
+        var raw = (window.location.hash || '#menu').slice(1);
+        if (raw.indexOf('receipt/') === 0) { return { key: 'receipt', param: raw.slice(8) }; }
+        return { key: raw || 'menu', param: null };
+    }
+
+    function drawChrome() {
+        var cur = currentRoute().key;
+        var navLinks = [
+            ['menu', '🍲', 'Menu', false],
+            ['book', '📅', 'Book', false],
+            ['order', '🍽', 'My Table', true],
+            ['history', '🧾', 'History', true],
+            ['profile', '👤', 'Profile', true]
+        ];
+        var count = ctx.cartCount();
+        var hasServed = ctx.activeOrder && (ctx.activeOrder.items || []).some(function (i) { return i.status === 'SERVED'; });
+
+        topbarEl.replaceChildren(
+            h('a', { class: 'cust-brand', href: '#menu' },
+                'TAQ Restaurant',
+                ctx.activeOrder && h('span', { class: 'ui-badge AVAILABLE tabular-nums' }, '🟢 Table ' + ctx.activeOrder.tableCode)),
+            h('nav', { class: 'cust-nav cust-nav-links', 'aria-label': 'Customer navigation' },
+                navLinks.filter(function (n) { return ctx.me || !n[3]; }).map(function (n) {
+                    var active = cur === n[0] || (n[0] === 'history' && (cur === 'bookings' || cur === 'receipt'));
+                    return h('a', { href: '#' + n[0], 'aria-current': active ? 'page' : null }, n[2]);
+                })),
+            h('div', { class: 'cust-nav tabular-nums' },
+                count > 0 && h('a', { class: 'btn btn-outline btn-sm', href: '#book' }, '🛒 Cart (' + count + ' • ' + money(ctx.cartTotal()) + ')'),
+                ctx.me
+                    ? h('button', {
+                        type: 'button', class: 'btn btn-ghost btn-sm',
+                        onclick: function () { api('POST', '/auth/logout').then(function () { ctx.me = null; ctx.activeOrder = null; ctx.emptyCart(); window.location.hash = 'menu'; route(); }); }
+                    }, 'Log out')
+                    : h('a', { class: 'btn btn-primary btn-sm', href: '/' }, 'Sign In / Register'))
+        );
+
+        if (ctx.activeOrder && cur !== 'order') {
+            var billReq = ctx.activeOrder.status === 'PAYMENT_REQUESTED';
+            bannerEl.replaceChildren(h('div', { class: 'dining-banner' + (billReq ? ' bill-req' : '') },
+                h('span', {}, billReq
+                    ? '🟣 Bill requested for Table ' + ctx.activeOrder.tableCode + ' — staff is preparing your invoice.'
+                    : '🟢 You are dining at Table ' + ctx.activeOrder.tableCode + ' • Any dishes you add will join your table bill.'),
+                h('a', { class: 'btn btn-outline btn-sm', href: '#order' }, 'View My Table →')));
+        } else {
+            bannerEl.replaceChildren();
+        }
+
+        bottomEl.replaceChildren.apply(bottomEl, navLinks.map(function (n) {
+            var active = cur === n[0] || (n[0] === 'history' && (cur === 'bookings' || cur === 'receipt'));
+            return h('a', { class: 'bottom-tab', href: '#' + n[0], 'aria-current': active ? 'page' : null },
+                h('span', { 'aria-hidden': 'true', style: 'font-size:17px;' }, n[1]),
+                h('span', {}, n[2]),
+                n[0] === 'order' && hasServed && h('span', { class: 'served-dot', title: 'Dishes served' }));
+        }));
     }
 
     function route() {
-        if (poller) { poller.stop(); poller = null; }
-        var target = routes[location.hash.slice(1) || 'menu'];
-        drawNav();
-        show();
-        if (!target || (target[2] && !me)) { loginView(); return; }
-        target[1]();
+        if (ctx.poller) { ctx.poller.stop(); ctx.poller = null; }
+        var r = currentRoute();
+        var views = window.CustomerViews;
+        var map = {
+            menu: ['Public Menu', false, function () { views.renderMenu(mainEl, ctx); }],
+            book: ['Book a Table', true, function () { views.renderBook(mainEl, ctx); }],
+            bookings: ['My Table Bookings', true, function () { views.renderBookings(mainEl, ctx); }],
+            order: ['Active Table Order', true, function () { views.renderOrder(mainEl, ctx); }],
+            history: ['Order & Booking History', true, function () { views.renderHistory(mainEl, ctx); }],
+            receipt: ['Digital Receipt', true, function () { views.renderReceipt(mainEl, ctx, r.param); }],
+            profile: ['My Profile', true, function () { views.renderProfile(mainEl, ctx); }]
+        };
+        var entry = map[r.key] || map.menu;
+        if (entry[1] && !ctx.requireCustomer(null, '#' + (window.location.hash.slice(1) || 'menu'))) { return; }
+        drawChrome();
+        entry[2]();
+        UI.focusPageHeading(entry[0]);
     }
 
+    ctx.syncChrome = drawChrome;
+    ctx.reroute = route;
     window.addEventListener('hashchange', route);
+
     api('GET', '/auth/me')
         .then(function (user) {
             if (user && user.role && user.role !== 'ROLE_CUSTOMER') {
                 window.location.replace(user.redirectUrl || (user.role === 'ROLE_ADMIN' ? '/admin/dashboard' : '/staff/dashboard'));
                 return;
             }
-            me = user && user.role === 'ROLE_CUSTOMER' ? user : null;
-            route();
+            ctx.me = user && user.role === 'ROLE_CUSTOMER' ? user : null;
+            if (ctx.me) {
+                try {
+                    var pending = JSON.parse(sessionStorage.getItem('taq_pending_add'));
+                    if (pending && pending.id) {
+                        sessionStorage.removeItem('taq_pending_add');
+                        ctx.changeCart(pending, 1);
+                        toast('Added "' + pending.name + '" to your cart!');
+                    }
+                } catch (e) { /* ignore */ }
+            }
+            return ctx.refreshActiveOrder().then(route);
         })
-        .catch(function () { me = null; route(); });
-})();
+        .catch(function () { ctx.me = null; route(); });
+})(window);

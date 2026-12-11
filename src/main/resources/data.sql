@@ -110,12 +110,12 @@ WHERE NOT EXISTS (SELECT 1 FROM reservations r WHERE r.special_notes = v.notes);
 INSERT INTO orders (reservation_id, dining_table_id, customer_id, status, total_amount, payment_method, paid_at, created_at)
 SELECT r.id, r.dining_table_id, r.customer_id, 'PAID', v.total_amount, v.pay_method, r.reservation_date_time, r.created_at
 FROM (
-    SELECT '[DEMO-SEED-01] Window table dinner' AS notes, 533000.00 AS total_amount, 'CASH' AS pay_method
-    UNION ALL SELECT '[DEMO-SEED-02] Family hotpot night', 831000.00, 'BANK_TRANSFER'
+    SELECT '[DEMO-SEED-01] Window table dinner' AS notes, 530000.00 AS total_amount, 'CASH' AS pay_method
+    UNION ALL SELECT '[DEMO-SEED-02] Family hotpot night', 827000.00, 'BANK_TRANSFER'
     UNION ALL SELECT '[DEMO-SEED-03] Anniversary steak dinner', 663000.00, 'BANK_TRANSFER'
     UNION ALL SELECT '[DEMO-SEED-04] Team celebration BBQ', 1105000.00, 'BANK_TRANSFER'
-    UNION ALL SELECT '[DEMO-SEED-05] Quiet lunch for two', 402000.00, 'CASH'
-    UNION ALL SELECT '[DEMO-SEED-06] Today lunch special', 633000.00, 'CASH'
+    UNION ALL SELECT '[DEMO-SEED-05] Quiet lunch for two', 399000.00, 'CASH'
+    UNION ALL SELECT '[DEMO-SEED-06] Today lunch special', 652000.00, 'CASH'
 ) v
 JOIN reservations r ON r.special_notes = v.notes
 WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.reservation_id = r.id);

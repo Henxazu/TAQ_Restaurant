@@ -153,9 +153,12 @@ class AuthRbacIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isOk())
                 .andExpect(forwardedUrl("/admin/index.html"));
 
-        // Static HTML targets currently present resolve 200 OK
+        // All five static HTML portal targets resolve 200 OK
         mockMvc.perform(get("/index.html")).andExpect(status().isOk());
         mockMvc.perform(get("/js/customer/index.html")).andExpect(status().isOk());
+        mockMvc.perform(get("/staff/index.html")).andExpect(status().isOk());
+        mockMvc.perform(get("/staff/invoice.html")).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/index.html")).andExpect(status().isOk());
 
         // API endpoints remain strictly protected (401 JSON for anonymous, 403 JSON for wrong role)
         mockMvc.perform(get("/api/v1/staff/dashboard"))

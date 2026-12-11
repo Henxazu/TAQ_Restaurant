@@ -1,0 +1,327 @@
+{
+  "info": {
+    "_postman_id": "9f84b71e-5a2d-4c81-9b30-taqrestaurantv1",
+    "name": "TAQ_Restaurant REST API (v1)",
+    "description": "Complete Spring Boot 3 REST API collection for TAQ_Restaurant covering Auth & Profile, Public & Admin Menu, Customer Reservations & Dine-in Orders, Staff All-in-One POS & Checkout, and Admin Tables/Staff/Reports. Uses session cookie authentication (JSESSIONID).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & Profile (M1)",
+      "item": [
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Demo Diner\",\n  \"email\": \"diner@taq.vn\",\n  \"phone\": \"0912345678\",\n  \"password\": \"Customer123\",\n  \"confirmPassword\": \"Customer123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/register"
+          }
+        },
+        {
+          "name": "Login (Customer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@taq.vn\",\n  \"password\": \"Customer@123\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login (Staff)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"staff1@taq.vn\",\n  \"password\": \"Staff@123\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@taq.vn\",\n  \"password\": \"Admin@123\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Current Session User (/me)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/auth/me" }
+        },
+        {
+          "name": "Get Own Profile",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/auth/profile" }
+        },
+        {
+          "name": "Update Own Profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Nguyễn An\",\n  \"phone\": \"0900000004\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/profile"
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Customer@123\",\n  \"newPassword\": \"Customer@123\",\n  \"confirmPassword\": \"Customer@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/password"
+          }
+        },
+        {
+          "name": "Get Own Order History",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/auth/history/orders" }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "2. Public Menu & Stock Toggle (M1)",
+      "item": [
+        {
+          "name": "List Active Categories",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/menu/categories" }
+        },
+        {
+          "name": "Search & Filter Public Menu",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/menu?keyword=&availableOnly=false" }
+        },
+        {
+          "name": "Get Dish Details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/menu/1" }
+        },
+        {
+          "name": "Quick Toggle Dish Stock (Staff/Admin)",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/v1/staff/menu/1/stock?isAvailable=true" }
+        }
+      ]
+    },
+    {
+      "name": "3. Customer Reservations & Dine-in Orders (M2)",
+      "item": [
+        {
+          "name": "Create Reservation + Pre-Order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationDateTime\": \"2026-12-20T19:00:00\",\n  \"guestCount\": 4,\n  \"specialNotes\": \"Window seat please\",\n  \"items\": [\n    { \"menuItemId\": 1, \"quantity\": 2 },\n    { \"menuItemId\": 4, \"quantity\": 1 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/customer/reservations"
+          }
+        },
+        {
+          "name": "List Own Reservations",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/customer/reservations" }
+        },
+        {
+          "name": "Cancel Pending Reservation",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/v1/customer/reservations/1/cancel" }
+        },
+        {
+          "name": "Poll Active Dine-in Order (10s)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/customer/orders/active" }
+        },
+        {
+          "name": "Append Add-on Dishes to Active Order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [\n    { \"menuItemId\": 13, \"quantity\": 2 }\n  ]\n}" },
+            "url": "{{baseUrl}}/api/v1/customer/orders/active/items"
+          }
+        },
+        {
+          "name": "Cancel Pending Order Item",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/v1/customer/orders/active/items/1/cancel" }
+        },
+        {
+          "name": "Request Bill (PAYMENT_REQUESTED)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/customer/orders/active/request-bill" }
+        },
+        {
+          "name": "View Own Digital Invoice",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/customer/orders/1/invoice" }
+        }
+      ]
+    },
+    {
+      "name": "4. Staff All-in-One POS & Cashier (M3)",
+      "item": [
+        {
+          "name": "Poll Staff POS Dashboard (10s)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/staff/dashboard" }
+        },
+        {
+          "name": "List Assignable Free Tables",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/staff/tables/assignable?guestCount=4" }
+        },
+        {
+          "name": "List Pending & Confirmed Reservations",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/staff/reservations" }
+        },
+        {
+          "name": "Approve & Assign Physical Table",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tableId\": 4\n}" },
+            "url": "{{baseUrl}}/api/v1/staff/reservations/1/assign"
+          }
+        },
+        {
+          "name": "Reject Pending Reservation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Fully booked for requested time slot\"\n}" },
+            "url": "{{baseUrl}}/api/v1/staff/reservations/1/reject"
+          }
+        },
+        {
+          "name": "Check In Arriving Guest",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/staff/reservations/1/check-in" }
+        },
+        {
+          "name": "Mark Confirmed Booking No-Show",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/staff/reservations/1/no-show" }
+        },
+        {
+          "name": "Staff Append Dishes to Table Order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [\n    { \"menuItemId\": 10, \"quantity\": 2 }\n  ]\n}" },
+            "url": "{{baseUrl}}/api/v1/staff/orders/1/items"
+          }
+        },
+        {
+          "name": "Progress Dish Preparation Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"COOKING\"\n}" },
+            "url": "{{baseUrl}}/api/v1/staff/order-items/1/status"
+          }
+        },
+        {
+          "name": "Counter Checkout & Release Table",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"paymentMethod\": \"CASH\"\n}" },
+            "url": "{{baseUrl}}/api/v1/staff/orders/1/checkout"
+          }
+        },
+        {
+          "name": "Get Printable Invoice Data",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/staff/orders/1/invoice" }
+        }
+      ]
+    },
+    {
+      "name": "5. Admin Portal & Analytics (M1 / M3)",
+      "item": [
+        {
+          "name": "Revenue, AOV, Daily Series & Top-5 Dishes Report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/reports" }
+        },
+        {
+          "name": "List All Categories (Admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/menu/categories" }
+        },
+        {
+          "name": "Create Category",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Chef Specials\",\n  \"description\": \"Weekend signature creations\",\n  \"isActive\": true\n}" },
+            "url": "{{baseUrl}}/api/v1/admin/menu/categories"
+          }
+        },
+        {
+          "name": "Toggle Category Active",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/v1/admin/menu/categories/1/active?isActive=true" }
+        },
+        {
+          "name": "List All Menu Items (Admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/menu/items" }
+        },
+        {
+          "name": "Create Menu Item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": 2,\n  \"name\": \"Wagyu Peppercorn Steak\",\n  \"description\": \"Chargrilled wagyu striploin with green peppercorn jus\",\n  \"price\": 395000,\n  \"imageUrl\": \"/images/dishes/bo-bit-tet.svg\",\n  \"isAvailable\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/admin/menu/items"
+          }
+        },
+        {
+          "name": "Soft-Delete Menu Item",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/admin/menu/items/15" }
+        },
+        {
+          "name": "List Dining Tables",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/tables" }
+        },
+        {
+          "name": "Create Dining Table",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tableCode\": \"T-11\",\n  \"capacity\": 4,\n  \"zone\": \"Tầng 1\",\n  \"status\": \"AVAILABLE\"\n}" },
+            "url": "{{baseUrl}}/api/v1/admin/tables"
+          }
+        },
+        {
+          "name": "Delete Unused Dining Table",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/admin/tables/11" }
+        },
+        {
+          "name": "List Staff Accounts",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/staff" }
+        },
+        {
+          "name": "Create Staff Account",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Cashier Three\",\n  \"email\": \"staff3@taq.vn\",\n  \"phone\": \"0900000099\",\n  \"password\": \"Staff@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/admin/staff"
+          }
+        },
+        {
+          "name": "Lock / Unlock Staff Account",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"locked\": false\n}" },
+            "url": "{{baseUrl}}/api/v1/admin/staff/2/lock"
+          }
+        }
+      ]
+    }
+  ]
+}

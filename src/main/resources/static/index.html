@@ -16,15 +16,11 @@
             font: 700 24px var(--font-heading-display); color: var(--color-primary-default); text-decoration: none;
         }
         .auth-shell {
-            max-width: 960px; margin: 0 auto; padding: var(--space-8) var(--space-4);
+            max-width: 480px; margin: 0 auto; padding: var(--space-8) var(--space-4);
         }
-        .auth-intro { margin-bottom: var(--space-6); }
+        .auth-intro { text-align: center; margin-bottom: var(--space-5); }
         .auth-intro h1 {
-            font: 700 clamp(28px, 4vw, 38px)/1.2 var(--font-heading-display); margin: 0 0 var(--space-2);
-        }
-        .auth-grid {
-            display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
-            align-items: start;
+            font: 700 clamp(26px, 4vw, 34px)/1.2 var(--font-heading-display); margin: 0 0 var(--space-2);
         }
         .auth-card {
             background: var(--color-bg-surface-card); border: 1px solid var(--color-border-default);
@@ -51,7 +47,12 @@
             background: var(--status-item-served-bg); border: 1px solid var(--status-item-served-border);
             color: var(--status-item-served-text); font-size: 14px; font-weight: 600;
         }
-        .auth-card .btn { width: 100%; margin-top: var(--space-2); }
+        .auth-card .btn-full { width: 100%; margin-top: var(--space-2); }
+        .auth-switch {
+            margin-top: var(--space-5); padding-top: var(--space-4);
+            border-top: 1px solid var(--color-border-default); text-align: center;
+        }
+        .auth-switch p { margin: 0 0 var(--space-2); font-size: 14px; color: var(--color-text-secondary); }
     </style>
 </head>
 <body>
@@ -62,7 +63,7 @@
         </nav>
     </header>
     <main class="auth-shell" id="auth-main"></main>
-    <script src="/js/common/ui.js"></script>
-    <script src="/js/auth-landing.js"></script>
+    <script src="/js/common/ui.js?v=2"></script>
+    <script src="/js/auth-landing.js?v=2"></script>
 </body>
 </html>

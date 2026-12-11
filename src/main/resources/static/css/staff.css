@@ -171,6 +171,9 @@
     .table-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 1fr)); }
     .pos-inspector { position: static; }
 }
+@media (max-width: 420px) {
+    .insp-dl { grid-template-columns: 1fr; }
+}
 @page { size: 80mm auto; margin: 4mm; }
 @media print {
     body { background: #FFFFFF; }
