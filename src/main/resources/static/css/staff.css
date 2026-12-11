@@ -1,0 +1,183 @@
+/* ==========================================================================
+   TAQ_Restaurant — Staff All-in-One POS & Printable 80mm Invoice Styles
+   ========================================================================== */
+
+.pos-topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: var(--space-3); padding: var(--space-3) var(--space-5);
+    background: var(--color-text-primary); color: #FFFFFF;
+}
+.pos-topbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.pos-brand-badge {
+    display: inline-flex; align-items: center; padding: 6px 12px; border-radius: var(--radius-sm);
+    background: var(--color-primary-default); color: #FFFFFF; font-weight: 700; font-size: 13px; letter-spacing: 0.04em;
+}
+.pos-zone-pill {
+    min-height: 38px; padding: 6px 12px; border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #FFFFFF; font: 600 13px var(--font-body-sans); cursor: pointer;
+}
+.pos-zone-pill[aria-pressed="true"] {
+    background: var(--color-primary-default); border-color: var(--color-primary-default);
+}
+.pos-count-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.12);
+    font-size: 13px; font-weight: 600;
+}
+.pos-top-btn {
+    min-height: 40px; padding: 6px 12px; border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.26);
+    color: #FFFFFF; font: 600 13px var(--font-body-sans); cursor: pointer;
+}
+.pos-top-btn:hover { background: rgba(255, 255, 255, 0.24); }
+.pos-admin-link { text-decoration: none; display: inline-flex; align-items: center; }
+
+.pos-stale {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    padding: var(--space-2) var(--space-5); background: var(--status-item-pending-bg);
+    border-bottom: 1px solid var(--status-item-pending-border); color: var(--status-item-pending-text);
+    font-size: 14px; font-weight: 600;
+}
+
+/* Split-screen POS workspace (1440px: 7/5, 1024px: 5/3, <=899px: stacked) */
+.pos-workspace {
+    display: grid; grid-template-columns: 7fr 5fr; gap: var(--space-5);
+    padding: var(--space-5); max-width: 1520px; margin: 0 auto; align-items: start;
+}
+.pos-left-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: var(--space-3); margin-bottom: var(--space-4);
+}
+.pos-left-header h1 { margin: 0; font-size: 22px; }
+.pos-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Table Map Grid (4/row desktop, 3/row 1024px, fluid <=899px) */
+.table-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+
+.table-tile {
+    display: flex; flex-direction: column; justify-content: space-between; text-align: left;
+    min-height: 136px; padding: 14px; border-radius: var(--radius-lg); cursor: pointer;
+    border: 1.5px solid var(--color-border-default); background: var(--color-bg-surface-card);
+    color: var(--color-text-primary); box-shadow: var(--shadow-xs-card); font: inherit;
+    transition: transform 0.12s, box-shadow 0.12s;
+}
+.table-tile:hover { box-shadow: var(--shadow-md-hover); transform: translateY(-1px); }
+.table-tile.AVAILABLE { background: var(--status-table-available-bg); border-color: var(--status-table-available-border); }
+.table-tile.RESERVED { background: var(--status-table-reserved-bg); border-color: var(--status-table-reserved-border); }
+.table-tile.OCCUPIED { background: var(--status-table-occupied-bg); border-color: var(--status-table-occupied-border); }
+.table-tile.PAYMENT_REQUESTED {
+    background: var(--status-table-payment-req-bg); border: 2px solid var(--status-table-payment-req-text);
+}
+.table-tile.MAINTENANCE {
+    background: var(--status-table-maintenance-bg); border: 1.5px dashed var(--status-table-maintenance-border); opacity: 0.8;
+}
+.table-tile[aria-pressed="true"] {
+    outline: 3px solid var(--color-text-primary); outline-offset: 2px;
+}
+.tile-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; }
+.tile-code { font-size: 18px; font-weight: 700; }
+.tile-seats {
+    font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.78); color: var(--color-text-primary);
+}
+.tile-meta { font-size: 13px; color: var(--color-text-secondary); font-weight: 600; margin-top: var(--space-2); }
+
+/* Bookings Queue Cards */
+.booking-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.booking-card {
+    display: flex; flex-direction: column; gap: var(--space-2); text-align: left; width: 100%;
+    padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-bg-surface-card);
+    border: 1.5px solid var(--color-border-default); cursor: pointer; font: inherit; color: inherit;
+}
+.booking-card[aria-pressed="true"] { border-color: var(--color-primary-default); box-shadow: 0 0 0 3px var(--color-primary-subtle); }
+.booking-card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; }
+
+/* Contextual Action Inspector */
+.pos-inspector {
+    background: var(--color-bg-surface-card); border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg); padding: var(--space-5); box-shadow: var(--shadow-xs-card);
+    position: sticky; top: var(--space-4);
+}
+.insp-header {
+    display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+    gap: var(--space-3); padding-bottom: var(--space-3); margin-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border-default);
+}
+.insp-header h2 { margin: 0; font-size: 20px; }
+.insp-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); font-size: 14px; }
+.insp-dl dt { color: var(--color-text-secondary); font-size: 12px; font-weight: 600; }
+.insp-dl dd { margin: 0; font-weight: 600; }
+.insp-section { margin-bottom: var(--space-4); }
+.insp-section h3 { font-size: 14px; margin: 0 0 var(--space-2); color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+.chip-grid { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.insp-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.insp-field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: var(--space-1); }
+.insp-field textarea, .insp-field input {
+    width: 100%; min-height: 44px; padding: 10px 12px; font: inherit;
+    border: 1px solid var(--color-border-default); border-radius: var(--radius-md);
+}
+
+/* Order Item Priority Rows */
+.item-group { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+.item-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: var(--space-2); padding: 10px 12px; border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-default);
+}
+.item-row.PENDING { background: var(--status-item-pending-bg); border-color: var(--status-item-pending-border); }
+.item-row.COOKING { background: var(--status-item-cooking-bg); border-color: var(--status-item-cooking-border); }
+.item-row.SERVED { background: var(--status-item-served-bg); border-color: var(--status-item-served-border); }
+.item-row.CANCELLED { background: var(--status-item-cancelled-bg); opacity: 0.75; text-decoration: line-through; }
+.item-row-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.insp-total-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border-default);
+}
+
+/* Checkout & Stock Picker Modals */
+.pay-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--space-3); margin: var(--space-4) 0; }
+.pay-card {
+    display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3);
+    border: 1.5px solid var(--color-border-default); border-radius: var(--radius-md); cursor: pointer; font-weight: 600;
+}
+.pay-card.active { border-color: var(--color-primary-default); background: var(--color-primary-subtle); }
+.qr-box { text-align: center; padding: var(--space-3); background: var(--color-bg-canvas); border-radius: var(--radius-md); }
+.stock-list { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); }
+.stock-row {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    padding: 8px 10px; border-bottom: 1px solid var(--color-border-default);
+}
+
+/* Printable 80mm Thermal Invoice */
+.invoice-page { max-width: 340px; margin: var(--space-6) auto; padding: 0 var(--space-3); }
+.receipt-paper {
+    background: #FFFFFF; color: #000000; padding: var(--space-5); border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-default); box-shadow: var(--shadow-xs-card); font-size: 13px;
+}
+.receipt-paper h1 { font-size: 18px; text-align: center; margin: 0 0 4px; }
+.receipt-sub { text-align: center; color: #444; font-size: 12px; margin: 0 0 var(--space-3); }
+.receipt-table { width: 100%; border-collapse: collapse; margin: var(--space-3) 0; }
+.receipt-table th, .receipt-table td { padding: 5px 2px; border-bottom: 1px dashed #CCC; text-align: left; }
+.receipt-table td.num, .receipt-table th.num { text-align: right; }
+.receipt-cancelled { text-decoration: line-through; color: #666; }
+
+@media (max-width: 1199px) and (min-width: 900px) {
+    .pos-workspace { grid-template-columns: 5fr 3fr; padding: var(--space-4); }
+    .table-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 899px) {
+    .pos-workspace { grid-template-columns: 1fr; padding: var(--space-3); }
+    .table-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 1fr)); }
+    .pos-inspector { position: static; }
+}
+@media (max-width: 420px) {
+    .insp-dl { grid-template-columns: 1fr; }
+}
+@page { size: 80mm auto; margin: 4mm; }
+@media print {
+    body { background: #FFFFFF; }
+    .no-print { display: none !important; }
+    .invoice-page { max-width: 100%; margin: 0; padding: 0; }
+    .receipt-paper { border: 0; box-shadow: none; padding: 0; }
+}

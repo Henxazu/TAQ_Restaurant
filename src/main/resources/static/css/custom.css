@@ -1,6 +1,6 @@
 /* ==========================================================================
-   TAQ_Restaurant — Custom Design System Tokens (Warm & Modern Dining)
-   Mapped from: spec/general/Restaurant Ui Ux Design System Figma Spec.md
+   TAQ_Restaurant — Custom Design System Tokens & Shared UI Kit Styles
+   Mapped from: spec/general/UI_UX.md ("Warm & Modern Dining")
    ========================================================================== */
 
 :root {
@@ -17,8 +17,8 @@
     --color-bg-elevated: #F3EDE4;
 
     --color-text-primary: #1F1A17;
-    --color-text-secondary: #5C534E;
-    --color-text-muted: #8C827A;
+    --color-text-secondary: #5C534E; /* 6.90:1 on canvas — WCAG AA body/captions/placeholders */
+    --color-text-muted: #8C827A;     /* 3.65:1 — restricted to >=18px text, icons, dividers */
 
     --color-border-default: #E6DFD5;
     --color-border-focus: #C84B31;
@@ -61,9 +61,18 @@
     --status-item-cancelled-border: #FCA5A5;
     --status-item-cancelled-text: #991B1B;
 
-    /* 4. Typography & Spacing / Radius Tokens (02_Spacing_Radius) */
+    /* 4. Typography, 8pt Spacing Scale & Radius Tokens (02_Spacing_Radius) */
     --font-heading-display: 'Playfair Display', Georgia, serif;
-    --font-body-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
 
     --radius-sm: 6px;
     --radius-md: 10px;
@@ -76,13 +85,176 @@
     --shadow-lg-overlay: 0 16px 40px -4px rgba(31, 26, 23, 0.18);
 }
 
+*, *::before, *::after { box-sizing: border-box; }
+
 body {
+    margin: 0;
     background-color: var(--color-bg-canvas);
     color: var(--color-text-primary);
     font-family: var(--font-body-sans);
+    font-size: 15px;
+    line-height: 1.5;
 }
 
-.tabular-nums {
-    font-variant-numeric: tabular-nums;
+/* Staff POS & Admin portals use Plus Jakarta Sans Bold for fast scanning (UI_UX 1.2) */
+.portal-ops h1, .portal-ops h2, .portal-ops h3 {
+    font-family: var(--font-body-sans);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+.portal-customer h1, .portal-customer h2, .heading-display {
+    font-family: var(--font-heading-display);
 }
 
+h1:focus { outline: none; }
+
+:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--color-primary-subtle);
+}
+
+::placeholder {
+    color: var(--color-text-secondary);
+    opacity: 0.85;
+}
+
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.text-secondary { color: var(--color-text-secondary); }
+.sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* Shared Buttons & Controls */
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    min-height: 44px; padding: 10px 16px; border-radius: var(--radius-md);
+    font: 600 14px/1.2 var(--font-body-sans); cursor: pointer; text-decoration: none;
+    border: 1px solid transparent; transition: background-color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled {
+    background: var(--color-border-default); color: var(--color-text-secondary);
+    border-color: var(--color-border-default); cursor: not-allowed; opacity: 0.75;
+}
+.btn-primary { background: var(--color-primary-default); color: #FFFFFF; }
+.btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); box-shadow: var(--shadow-md-hover); }
+.btn-outline { background: transparent; color: var(--color-primary-default); border-color: var(--color-primary-default); }
+.btn-outline:hover:not(:disabled) { background: var(--color-primary-subtle); }
+.btn-success { background: var(--status-item-served-text); color: #FFFFFF; }
+.btn-success:hover:not(:disabled) { filter: brightness(0.92); }
+.btn-danger { background: var(--status-item-cancelled-text); color: #FFFFFF; }
+.btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
+.btn-ghost { background: transparent; color: var(--color-text-primary); border-color: var(--color-border-default); }
+.btn-ghost:hover:not(:disabled) { background: var(--color-bg-elevated); }
+.btn-sm { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+
+.ui-pill {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    min-height: 38px; padding: 6px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border-default); background: var(--color-bg-surface-card);
+    color: var(--color-text-primary); font: 600 14px var(--font-body-sans); cursor: pointer;
+}
+.ui-pill:hover:not(:disabled) { border-color: var(--color-primary-default); }
+.ui-pill[aria-pressed="true"] {
+    background: var(--color-primary-default); border-color: var(--color-primary-default); color: #FFFFFF;
+}
+
+/* Switch Toggle (role="switch") */
+.ui-switch {
+    position: relative; display: inline-flex; align-items: center; width: 46px; height: 26px;
+    padding: 2px; border-radius: var(--radius-full); border: 1px solid var(--color-border-default);
+    background: var(--color-border-default); cursor: pointer; transition: background-color 0.15s;
+}
+.ui-switch::after {
+    content: ''; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--color-bg-surface-card); transition: transform 0.15s;
+}
+.ui-switch[aria-checked="true"] {
+    background: var(--status-item-served-text); border-color: var(--status-item-served-text);
+}
+.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+
+/* Status Badges (icon + label, never colour alone) */
+.ui-badge {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    padding: 4px 10px; border-radius: var(--radius-sm);
+    font: 600 12px/1.3 var(--font-body-sans); border: 1px solid var(--color-border-default);
+    background: var(--color-bg-elevated); color: var(--color-text-primary); white-space: nowrap;
+}
+.ui-badge.AVAILABLE { background: var(--status-table-available-bg); border-color: var(--status-table-available-border); color: var(--status-table-available-text); }
+.ui-badge.RESERVED { background: var(--status-table-reserved-bg); border-color: var(--status-table-reserved-border); color: var(--status-table-reserved-text); }
+.ui-badge.OCCUPIED, .ui-badge.RES_CHECKED_IN, .ui-badge.ACTIVE { background: var(--status-table-occupied-bg); border-color: var(--status-table-occupied-border); color: var(--status-table-occupied-text); }
+.ui-badge.PAYMENT_REQUESTED { background: var(--status-table-payment-req-bg); border-color: var(--status-table-payment-req-border); color: var(--status-table-payment-req-text); }
+.ui-badge.MAINTENANCE { background: var(--status-table-maintenance-bg); border-color: var(--status-table-maintenance-border); color: var(--status-table-maintenance-text); }
+.ui-badge.PENDING, .ui-badge.RES_PENDING { background: var(--status-item-pending-bg); border-color: var(--status-item-pending-border); color: var(--status-item-pending-text); }
+.ui-badge.COOKING { background: var(--status-item-cooking-bg); border-color: var(--status-item-cooking-border); color: var(--status-item-cooking-text); }
+.ui-badge.SERVED, .ui-badge.RES_CONFIRMED, .ui-badge.PAID, .ui-badge.COMPLETED { background: var(--status-item-served-bg); border-color: var(--status-item-served-border); color: var(--status-item-served-text); }
+.ui-badge.CANCELLED, .ui-badge.RES_REJECTED, .ui-badge.RES_CANCELLED, .ui-badge.RES_NO_SHOW, .ui-badge.LOCKED { background: var(--status-item-cancelled-bg); border-color: var(--status-item-cancelled-border); color: var(--status-item-cancelled-text); }
+
+/* Toast Notifications (UI_UX 4.4) */
+.ui-toast-stack {
+    position: fixed; top: var(--space-4); right: var(--space-4); z-index: 9999;
+    display: flex; flex-direction: column; gap: var(--space-2); max-width: min(380px, calc(100vw - 32px));
+}
+.ui-toast {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3);
+    padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+    background: var(--color-bg-surface-card); color: var(--color-text-primary);
+    border: 1px solid var(--color-border-default); border-left: 4px solid var(--status-item-served-text);
+    box-shadow: var(--shadow-lg-overlay); font-size: 14px; font-weight: 600;
+}
+.ui-toast.success { background: var(--status-item-served-bg); border-left-color: var(--status-item-served-text); color: var(--status-item-served-text); }
+.ui-toast.warning { background: var(--status-table-payment-req-bg); border-left-color: var(--status-table-payment-req-text); color: var(--status-table-payment-req-text); }
+.ui-toast.error { background: var(--status-item-cancelled-bg); border-left-color: var(--status-item-cancelled-text); color: var(--status-item-cancelled-text); }
+.ui-toast-close {
+    background: transparent; border: 0; color: inherit; cursor: pointer;
+    font-size: 16px; line-height: 1; padding: 2px 6px; min-height: 24px;
+}
+
+/* Skeleton Shimmers, Empty & Error States (UI_UX 4.4) */
+@keyframes ui-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+.ui-skeleton-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.ui-skeleton {
+    height: 120px; border-radius: var(--radius-md);
+    background: linear-gradient(90deg, var(--color-bg-elevated) 25%, var(--color-bg-canvas) 50%, var(--color-bg-elevated) 75%);
+    background-size: 200% 100%; animation: ui-shimmer 1.4s ease-in-out infinite;
+    border: 1px solid var(--color-border-default);
+}
+.ui-skeleton.line { height: 48px; margin-bottom: var(--space-2); }
+@media (prefers-reduced-motion: reduce) { .ui-skeleton { animation: none; } }
+
+.ui-empty, .ui-error {
+    text-align: center; padding: var(--space-8) var(--space-5); border-radius: var(--radius-lg);
+    background: var(--color-bg-surface-card); border: 1px dashed var(--color-border-default);
+}
+.ui-error { border-style: solid; border-color: var(--status-item-cancelled-border); background: var(--status-item-cancelled-bg); }
+.ui-empty h3, .ui-error h3 { margin: 0 0 var(--space-2); font-size: 18px; }
+.ui-empty p, .ui-error p { margin: 0 0 var(--space-4); color: var(--color-text-secondary); }
+
+/* Native <dialog> Modals & Side Drawers */
+.ui-dialog {
+    width: min(500px, calc(100vw - 24px)); max-height: calc(100vh - 32px);
+    padding: 0; border: 1px solid var(--color-border-default); border-radius: var(--radius-xl);
+    background: var(--color-bg-surface-card); color: var(--color-text-primary);
+    box-shadow: var(--shadow-lg-overlay);
+}
+.ui-dialog::backdrop { background: rgba(31, 26, 23, 0.48); }
+.ui-dialog.drawer {
+    margin: 0 0 0 auto; width: min(460px, 100vw); height: 100vh; max-height: 100vh;
+    border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+}
+.ui-dialog-header {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-border-default);
+}
+.ui-dialog-header h2 { margin: 0; font-size: 20px; }
+.ui-dialog-body { padding: var(--space-5); overflow-y: auto; max-height: calc(100vh - 160px); }
+.ui-dialog-footer {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2);
+    padding: var(--space-4) var(--space-5); border-top: 1px solid var(--color-border-default);
+}

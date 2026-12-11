@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -132,6 +133,46 @@ class AuthRbacIntegrationTest extends IntegrationTestBase {
     void anonymous_canReadPublicMenu() throws Exception {
         mockMvc.perform(get("/api/v1/menu")).andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/menu/categories")).andExpect(status().isOk());
+    }
+
+    @Test
+    void anonymous_canAccessStaticPortalShells_whileProtectedApisRemain401() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
+        mockMvc.perform(get("/menu"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/js/customer/index.html"));
+        mockMvc.perform(get("/staff/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/staff/index.html"));
+        mockMvc.perform(get("/staff/invoice"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/staff/invoice.html"));
+        mockMvc.perform(get("/admin/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/admin/index.html"));
+
+        // All five static HTML portal targets resolve 200 OK
+        mockMvc.perform(get("/index.html")).andExpect(status().isOk());
+        mockMvc.perform(get("/js/customer/index.html")).andExpect(status().isOk());
+        mockMvc.perform(get("/staff/index.html")).andExpect(status().isOk());
+        mockMvc.perform(get("/staff/invoice.html")).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/index.html")).andExpect(status().isOk());
+
+        // API endpoints remain strictly protected (401 JSON for anonymous, 403 JSON for wrong role)
+        mockMvc.perform(get("/api/v1/staff/dashboard"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success", is(false)));
+        mockMvc.perform(get("/api/v1/admin/tables"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success", is(false)));
+
+        MockHttpSession customerSession = login(createUser(RoleType.ROLE_CUSTOMER, UserStatus.ACTIVE));
+        mockMvc.perform(get("/api/v1/staff/dashboard").session(customerSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/admin/tables").session(customerSession))
+                .andExpect(status().isForbidden());
     }
 
     @Test

@@ -647,6 +647,7 @@ public class StaffOpsService {
     private PendingReservationDto toPendingReservation(Reservation reservation) {
         int preOrderItemCount = 0;
         BigDecimal preOrderTotal = BigDecimal.ZERO;
+        List<StaffOrderItemDto> preOrderItems = new ArrayList<>();
 
         Order preOrder = orderRepository.findFirstByReservationIdOrderByIdDesc(reservation.getId())
                 .orElse(null);
@@ -656,6 +657,7 @@ public class StaffOpsService {
                 if (item.getStatus() != OrderItemStatus.CANCELLED) {
                     preOrderItemCount++;
                     preOrderTotal = preOrderTotal.add(lineTotal(item));
+                    preOrderItems.add(toStaffOrderItem(item));
                 }
             }
         }
@@ -679,7 +681,8 @@ public class StaffOpsService {
                 tableCode,
                 reservation.getCreatedAt(),
                 preOrderItemCount,
-                preOrderTotal);
+                preOrderTotal,
+                preOrderItems);
     }
 
     private ActiveOrderDto toActiveOrder(Order order) {

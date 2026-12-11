@@ -175,19 +175,25 @@ class AdminPortalIntegrationTest extends IntegrationTestBase {
                 .param("endDate", today.toString()), admin, null)
                 .andExpect(status().isBadRequest());
 
-        // Empty historical range -> 200 OK with clean zeros (no 500/NPE)
+        // Empty historical range -> 200 OK with clean zeros and 31 zero-filled daily entries
         send(get("/api/v1/admin/reports")
                 .param("startDate", "2020-01-01")
                 .param("endDate", "2020-01-31"), admin, null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.totalRevenue", is(0)))
+                .andExpect(jsonPath("$.data.averageOrderValue", is(0)))
                 .andExpect(jsonPath("$.data.paidOrderCount", is(0)))
+                .andExpect(jsonPath("$.data.dailyRevenue", hasSize(31)))
+                .andExpect(jsonPath("$.data.dailyRevenue[0].date", is("2020-01-01")))
+                .andExpect(jsonPath("$.data.dailyRevenue[0].revenue", is(0)))
                 .andExpect(jsonPath("$.data.topDishes", hasSize(0)));
 
         // Seed 1 PAID order (2 dishes, plus 1 CANCELLED item) + 1 ACTIVE order (must be excluded)
         User customer = createUser(RoleType.ROLE_CUSTOMER, UserStatus.ACTIVE);
         Category cat = createCategory(true);
         MenuItem topDish = createDish(cat, "Signature Pho", true);
+        topDish.setImageUrl("/images/dishes/pho.svg");
+        menuItemRepository.save(topDish);
         MenuItem secondDish = createDish(cat, "Spring Roll", true);
 
         Order paidOrder = Order.builder()
@@ -224,8 +230,13 @@ class AdminPortalIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.paidOrderCount", is(1)))
                 .andExpect(jsonPath("$.data.totalRevenue", is(500000.0)))
+                .andExpect(jsonPath("$.data.averageOrderValue", is(500000.0)))
+                .andExpect(jsonPath("$.data.dailyRevenue", hasSize(3)))
+                .andExpect(jsonPath("$.data.dailyRevenue[1].revenue", is(500000.0)))
+                .andExpect(jsonPath("$.data.dailyRevenue[1].orderCount", is(1)))
                 .andExpect(jsonPath("$.data.topDishes", hasSize(2)))
                 .andExpect(jsonPath("$.data.topDishes[0].name", is("Signature Pho")))
+                .andExpect(jsonPath("$.data.topDishes[0].imageUrl", is("/images/dishes/pho.svg")))
                 .andExpect(jsonPath("$.data.topDishes[0].quantitySold", is(4)));
     }
 }
