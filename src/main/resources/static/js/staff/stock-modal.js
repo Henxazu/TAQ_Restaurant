@@ -16,9 +16,9 @@
         var listBox = h('div', { class: 'stock-list' }, window.UI.skeleton(5, 'line'));
         var searchInput = h('input', {
             type: 'search',
+            class: 'staff-input',
             'aria-label': 'Filter menu items by name',
-            placeholder: 'Filter dishes by name or category...',
-            style: 'width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);'
+            placeholder: 'Filter dishes by name or category...'
         });
 
         function renderRows() {
@@ -56,7 +56,7 @@
                 return h('div', { class: 'stock-row tabular-nums' },
                     h('div', {},
                         h('strong', {}, dish.name),
-                        h('div', { class: 'text-secondary' },
+                        h('div', { class: 'item-row-sub' },
                             (dish.categoryName || '') + ' • ' + money(dish.price) + ' • '
                             + (available ? 'In Stock' : 'Out of Stock'))),
                     toggleBtn
@@ -67,7 +67,7 @@
         searchInput.addEventListener('input', renderRows);
 
         var dlg = openDialog({
-            title: '⚡ Quick Dish Availability Toggle',
+            title: '⚡ Quick Dish Availability',
             content: h('div', {}, searchInput, listBox),
             actions: [
                 h('button', { type: 'button', class: 'btn btn-primary', onclick: function () { dlg.close(); } }, 'Done')

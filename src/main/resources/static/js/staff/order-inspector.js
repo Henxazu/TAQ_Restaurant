@@ -10,8 +10,9 @@
         var qtyMap = {}, allDishes = [];
         var listBox = h('div', { class: 'stock-list' }, UI.skeleton(4, 'line'));
         var searchInput = h('input', {
-            type: 'search', 'aria-label': 'Search available dishes to add', placeholder: 'Search dish name...',
-            style: 'width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);'
+            type: 'search', class: 'staff-input',
+            'aria-label': 'Search available dishes to add',
+            placeholder: 'Search dish name...'
         });
         var submitBtn = h('button', { type: 'button', class: 'btn btn-primary', disabled: true }, 'Add Selected Dishes');
 
@@ -25,17 +26,28 @@
             var q = searchInput.value.trim().toLowerCase();
             var filtered = allDishes.filter(function (d) { return d.isAvailable && (!q || d.name.toLowerCase().indexOf(q) !== -1); });
             submitBtn.disabled = selectedLines().length === 0;
-            if (!filtered.length) { listBox.replaceChildren(h('p', { class: 'text-secondary' }, 'No available dishes match your search.')); return; }
+            if (!filtered.length) {
+                listBox.replaceChildren(h('p', { class: 'text-secondary' }, 'No available dishes match your search.'));
+                return;
+            }
             listBox.replaceChildren.apply(listBox, filtered.map(function (d) {
                 var qty = qtyMap[d.id] || 0;
                 return h('div', { class: 'stock-row tabular-nums' },
-                    h('div', {}, h('strong', {}, d.name), h('div', { class: 'text-secondary' }, d.categoryName + ' • ' + money(d.price))),
+                    h('div', {},
+                        h('strong', {}, d.name),
+                        h('div', { class: 'item-row-sub' }, d.categoryName + ' • ' + money(d.price))),
                     h('div', { class: 'item-row-actions' },
-                        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', disabled: qty === 0, 'aria-label': 'Decrease ' + d.name,
-                            onclick: function () { qtyMap[d.id] = Math.max(0, qty - 1); redrawList(); } }, '−'),
-                        h('span', { style: 'min-width:24px;text-align:center;font-weight:700;align-self:center;' }, String(qty)),
-                        h('button', { type: 'button', class: 'btn btn-outline btn-sm', disabled: qty >= 20, 'aria-label': 'Increase ' + d.name,
-                            onclick: function () { qtyMap[d.id] = Math.min(20, qty + 1); redrawList(); } }, '+'))
+                        h('button', {
+                            type: 'button', class: 'btn btn-ghost btn-sm', disabled: qty === 0,
+                            'aria-label': 'Decrease ' + d.name,
+                            onclick: function () { qtyMap[d.id] = Math.max(0, qty - 1); redrawList(); }
+                        }, '−'),
+                        h('span', { class: 'qty-count' }, String(qty)),
+                        h('button', {
+                            type: 'button', class: 'btn btn-outline btn-sm', disabled: qty >= 20,
+                            'aria-label': 'Increase ' + d.name,
+                            onclick: function () { qtyMap[d.id] = Math.min(20, qty + 1); redrawList(); }
+                        }, '+'))
                 );
             }));
         }
@@ -44,7 +56,10 @@
         var dlg = UI.openDialog({
             title: 'Add Dishes to Table ' + (order.tableCode || ''),
             content: h('div', {}, searchInput, listBox),
-            actions: [h('button', { type: 'button', class: 'btn btn-ghost', onclick: function () { dlg.close(); } }, 'Cancel'), submitBtn]
+            actions: [
+                h('button', { type: 'button', class: 'btn btn-ghost', onclick: function () { dlg.close(); } }, 'Cancel'),
+                submitBtn
+            ]
         });
 
         submitBtn.addEventListener('click', function () {
@@ -72,18 +87,25 @@
         var controls = badge(item.status);
         if (!orderLocked && item.status === 'PENDING') {
             controls = h('div', { class: 'item-row-actions' },
-                h('button', { type: 'button', class: 'btn btn-primary btn-sm',
-                    onclick: function (e) { changeStatus(item.id, 'COOKING', e.currentTarget, onRefresh); } }, '🔥 Start Cooking'),
-                h('button', { type: 'button', class: 'btn btn-danger btn-sm', 'aria-label': 'Cancel ' + item.name,
-                    onclick: function (e) { changeStatus(item.id, 'CANCELLED', e.currentTarget, onRefresh); } }, '✕ Cancel'));
+                h('button', {
+                    type: 'button', class: 'btn btn-primary btn-sm',
+                    onclick: function (e) { changeStatus(item.id, 'COOKING', e.currentTarget, onRefresh); }
+                }, '🔥 Start Cooking'),
+                h('button', {
+                    type: 'button', class: 'btn btn-danger btn-sm', 'aria-label': 'Cancel ' + item.name,
+                    onclick: function (e) { changeStatus(item.id, 'CANCELLED', e.currentTarget, onRefresh); }
+                }, '✕ Cancel'));
         } else if (!orderLocked && item.status === 'COOKING') {
             controls = h('div', { class: 'item-row-actions' },
-                h('button', { type: 'button', class: 'btn btn-success btn-sm',
-                    onclick: function (e) { changeStatus(item.id, 'SERVED', e.currentTarget, onRefresh); } }, '✓ Mark Served'));
+                h('button', {
+                    type: 'button', class: 'btn btn-success btn-sm',
+                    onclick: function (e) { changeStatus(item.id, 'SERVED', e.currentTarget, onRefresh); }
+                }, '✓ Mark Served'));
         }
         return h('div', { class: 'item-row tabular-nums ' + item.status },
-            h('div', {}, h('strong', {}, item.quantity + '× ' + item.name),
-                h('div', { class: 'text-secondary' }, money(item.unitPrice) + ' each • ' + money(item.lineTotal))),
+            h('div', {},
+                h('strong', {}, item.quantity + '× ' + item.name),
+                h('div', { class: 'item-row-sub' }, money(item.unitPrice) + ' each • ' + money(item.lineTotal))),
             controls);
     }
 
@@ -111,23 +133,30 @@
             h('div', { class: 'insp-header tabular-nums' },
                 h('div', {},
                     h('h2', {}, 'Table ' + (order.tableCode || table.tableCode) + ' • Bill #' + order.orderId),
-                    h('span', { class: 'text-secondary' }, (order.customerName || 'Seated Guest') + ' • Seated ' + (order.elapsedMinutes || 0) + ' min')),
-                h('div', { class: 'item-row-actions' }, badge(order.status),
-                    h('button', { type: 'button', class: 'btn btn-outline btn-sm', disabled: order.status !== 'ACTIVE',
-                        onclick: function () { openAddDishesModal(order, callbacks.refresh); } }, '+ Add Dishes'))),
+                    h('span', { class: 'insp-sub' }, (order.customerName || 'Seated Guest') + ' • Seated ' + (order.elapsedMinutes || 0) + ' min')),
+                h('div', { class: 'item-row-actions' },
+                    badge(order.status),
+                    h('button', {
+                        type: 'button', class: 'btn btn-outline btn-sm', disabled: order.status !== 'ACTIVE',
+                        onclick: function () { openAddDishesModal(order, callbacks.refresh); }
+                    }, '+ Add Dishes'))),
             !items.length && h('p', { class: 'text-secondary' }, 'No dishes ordered yet. Use "+ Add Dishes" to take an order.'),
             renderGroup('Pending Kitchen', pending, false, callbacks.refresh),
             renderGroup('Cooking Now', cooking, false, callbacks.refresh),
             renderGroup('Served', served, true, callbacks.refresh),
             cancelled.length > 0 && h('details', { class: 'insp-section' },
-                h('summary', { class: 'text-secondary', style: 'cursor:pointer;font-weight:600;' }, 'Cancelled items (' + cancelled.length + ')'),
-                h('div', { class: 'item-group', style: 'margin-top:8px;' }, cancelled.map(function (i) { return renderItemRow(i, true, callbacks.refresh); }))),
+                h('summary', { class: 'insp-summary-toggle' }, 'Cancelled items (' + cancelled.length + ')'),
+                h('div', { class: 'item-group item-group-spaced' },
+                    cancelled.map(function (i) { return renderItemRow(i, true, callbacks.refresh); }))),
             h('div', { class: 'insp-total-bar tabular-nums' },
-                h('div', {}, h('div', { class: 'text-secondary' }, 'Current Total'),
-                    h('strong', { style: 'font-size:22px;color:var(--color-primary-default);' }, money(order.totalAmount))),
-                h('button', { type: 'button', class: 'btn btn-primary', disabled: !canCheckout,
+                h('div', {},
+                    h('div', { class: 'item-row-sub' }, 'Current Total'),
+                    h('span', { class: 'insp-total-amount' }, money(order.totalAmount))),
+                h('button', {
+                    type: 'button', class: 'btn btn-primary', disabled: !canCheckout,
                     title: canCheckout ? 'Open counter checkout' : 'Serve or cancel all preparing dishes before checkout',
-                    onclick: function () { window.StaffViews.openCheckoutModal(order, callbacks.onCheckedOut); } }, '💳 Cashier Checkout'))
+                    onclick: function () { window.StaffViews.openCheckoutModal(order, callbacks.onCheckedOut); }
+                }, '💳 Cashier Checkout'))
         );
     }
 

@@ -4,29 +4,43 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Staff POS Dashboard — TAQ Restaurant</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="/css/custom.css">
-    <link rel="stylesheet" href="/css/staff.css">
+    <link rel="stylesheet" href="/css/staff.css?v=2">
 </head>
 <body class="portal-ops">
-    <header class="pos-topbar" id="pos-topbar"></header>
-    <div id="pos-stale-banner" aria-live="polite"></div>
-    <main class="pos-workspace">
-        <section class="pos-left" aria-labelledby="pos-heading">
-            <div class="pos-left-header">
-                <h1 id="pos-heading" tabindex="-1">Floor Plan &amp; Service Queue</h1>
-                <div class="pos-tabs" id="pos-tabs" role="group" aria-label="POS workspace views"></div>
+    <div class="staff-layout">
+        <aside class="staff-sidebar" id="staff-sidebar" aria-label="Staff operations navigation"></aside>
+        <main class="staff-main" id="staff-main">
+            <div class="staff-header">
+                <div>
+                    <h1 id="pos-heading" tabindex="-1">Floor Plan &amp; Table Service</h1>
+                    <p class="staff-subtitle" id="pos-subtitle">Live dining floor, reservations, and counter checkout</p>
+                </div>
+                <div class="staff-header-actions tabular-nums" id="pos-header-actions"></div>
             </div>
-            <div id="pos-left-content"></div>
-        </section>
-        <aside class="pos-inspector" id="pos-inspector" aria-label="Selected table or booking details"></aside>
-    </main>
-    <script src="/js/common/ui.js"></script>
-    <script src="/js/staff/table-grid.js"></script>
-    <script src="/js/staff/booking-inspector.js"></script>
-    <script src="/js/staff/order-inspector.js"></script>
-    <script src="/js/staff/stock-modal.js"></script>
-    <script src="/js/staff/checkout-modal.js"></script>
-    <script src="/js/staff/app.js"></script>
+            <div id="pos-stale-banner" aria-live="polite"></div>
+            <section class="staff-kpi-grid tabular-nums" id="pos-kpi-grid" aria-label="Dining floor summary"></section>
+            <div class="staff-toolbar" id="pos-toolbar" role="region" aria-label="Workspace filters"></div>
+            <div class="staff-split">
+                <section class="staff-panel" aria-labelledby="pos-panel-title">
+                    <div class="staff-panel-head">
+                        <h2 id="pos-panel-title">Dining Floor Map</h2>
+                        <span class="staff-panel-meta tabular-nums" id="pos-panel-meta"></span>
+                    </div>
+                    <div id="pos-left-content"></div>
+                </section>
+                <aside class="staff-panel pos-inspector" id="pos-inspector" aria-label="Selected table or booking details"></aside>
+            </div>
+        </main>
+    </div>
+    <script src="/js/common/ui.js?v=2"></script>
+    <script src="/js/staff/shell.js?v=2"></script>
+    <script src="/js/staff/table-grid.js?v=2"></script>
+    <script src="/js/staff/booking-inspector.js?v=2"></script>
+    <script src="/js/staff/order-inspector.js?v=2"></script>
+    <script src="/js/staff/stock-modal.js?v=2"></script>
+    <script src="/js/staff/checkout-modal.js?v=2"></script>
+    <script src="/js/staff/app.js?v=2"></script>
 </body>
 </html>

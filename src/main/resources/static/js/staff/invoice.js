@@ -24,21 +24,21 @@
     function renderReceipt(inv, autoPrint) {
         var lines = inv.items || [];
         main.replaceChildren(
-            h('div', { class: 'insp-actions no-print', style: 'justify-content:space-between;margin-bottom:16px;' },
+            h('div', { class: 'invoice-toolbar no-print' },
                 h('a', { class: 'btn btn-ghost btn-sm', href: '/staff/dashboard' }, '← Back to Floor Plan'),
                 h('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: function () { window.print(); } },
                     '🖨 Print Receipt')),
             h('article', { class: 'receipt-paper tabular-nums', 'aria-label': 'Receipt ' + inv.invoiceNumber },
-                h('h1', { tabindex: '-1' }, 'TAQ RESTAURANT'),
+                h('h1', { tabindex: '-1' }, 'TAQ Restaurant'),
                 h('p', { class: 'receipt-sub' }, 'Warm & Modern Dining • Official Receipt'),
-                h('div', { style: 'margin-bottom:10px;' },
+                h('div', { class: 'receipt-meta' },
                     h('div', {}, h('strong', {}, 'Invoice: '), inv.invoiceNumber),
                     h('div', {}, h('strong', {}, 'Table: '), inv.tableCode || '—'),
                     h('div', {}, h('strong', {}, 'Guest: '), inv.customerName || 'Walk-in Guest'),
                     h('div', {}, h('strong', {}, 'Issued: '), when(inv.issuedAt)),
                     inv.paidAt && h('div', {}, h('strong', {}, 'Paid At: '), when(inv.paidAt)),
                     h('div', {}, h('strong', {}, 'Method: '), (inv.paymentMethod || 'UNPAID').replace(/_/g, ' ')),
-                    h('div', { style: 'margin-top:6px;' }, badge(inv.status))),
+                    h('div', { class: 'receipt-badge-wrap' }, badge(inv.status))),
                 h('table', { class: 'receipt-table' },
                     h('thead', {}, h('tr', {},
                         h('th', {}, 'Item'),
@@ -51,10 +51,10 @@
                             h('td', { class: 'num' }, String(it.quantity)),
                             h('td', { class: 'num' }, cancelled ? '0đ' : money(it.lineTotal)));
                     }))),
-                h('div', { style: 'display:flex;justify-content:space-between;font-size:15px;margin-top:10px;' },
+                h('div', { class: 'receipt-grand' },
                     h('strong', {}, 'GRAND TOTAL (' + inv.itemCount + ' items)'),
                     h('strong', {}, money(inv.grandTotal))),
-                h('p', { class: 'receipt-sub', style: 'margin-top:16px;' },
+                h('p', { class: 'receipt-sub receipt-footer' },
                     'Thank you for dining with TAQ Restaurant!'))
         );
 

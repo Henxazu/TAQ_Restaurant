@@ -8,15 +8,20 @@
     var UI = window.UI, h = UI.h, api = UI.api, badge = UI.badge, money = UI.money, when = UI.when, toast = UI.toast;
     var draft = { bookingId: null, guestCount: null, selectedTableId: null, assignable: null, rejectOpen: false, rejectReason: '' };
 
-    function resetDraft() { draft.bookingId = null; draft.assignable = null; draft.selectedTableId = null; draft.rejectOpen = false; draft.rejectReason = ''; }
+    function resetDraft() {
+        draft.bookingId = null; draft.assignable = null; draft.selectedTableId = null;
+        draft.rejectOpen = false; draft.rejectReason = '';
+    }
 
     function renderPreOrderItems(booking) {
         var items = booking.preOrderItems || [];
-        if (!items.length) { return h('p', { class: 'text-secondary' }, 'No pre-ordered dishes (guest will order at table).'); }
+        if (!items.length) {
+            return h('p', { class: 'text-secondary' }, 'No pre-ordered dishes (guest will order at table).');
+        }
         return h('div', { class: 'item-group tabular-nums' }, items.map(function (it) {
             return h('div', { class: 'item-row PENDING' },
                 h('span', {}, h('strong', {}, it.quantity + '× '), it.name),
-                h('span', {}, money(it.lineTotal)));
+                h('strong', {}, money(it.lineTotal)));
         }));
     }
 
@@ -55,8 +60,8 @@
                 }))
                 : h('p', { class: 'text-secondary' }, 'No free table currently fits ' + booking.guestCount + ' guests.');
 
-            var rejectBox = draft.rejectOpen && h('div', { class: 'insp-field', style: 'margin-top:12px;' },
-                h('label', { for: 'reject-reason-input' }, 'Rejection Reason (required)'),
+            var rejectBox = draft.rejectOpen && h('div', { class: 'insp-field' },
+                h('label', { for: 'reject-reason-input' }, 'Rejection Reason *'),
                 h('textarea', {
                     id: 'reject-reason-input', rows: '2', value: draft.rejectReason,
                     placeholder: 'e.g. Fully booked for requested time slot',
@@ -64,7 +69,7 @@
                 }),
                 h('div', { class: 'insp-actions' },
                     h('button', {
-                        type: 'button', class: 'btn btn-danger',
+                        type: 'button', class: 'btn btn-danger btn-sm',
                         onclick: function (e) {
                             if (!draft.rejectReason.trim()) { toast('Please enter a rejection reason.', 'error'); return; }
                             e.currentTarget.disabled = true;
@@ -74,7 +79,7 @@
                         }
                     }, 'Confirm Reject'),
                     h('button', {
-                        type: 'button', class: 'btn btn-ghost',
+                        type: 'button', class: 'btn btn-ghost btn-sm',
                         onclick: function () { draft.rejectOpen = false; renderBookingInspector(container, booking, callbacks); }
                     }, 'Cancel'))
             );
@@ -108,7 +113,7 @@
                             .then(function () { resetDraft(); toast('Checked in ' + booking.customerName + ' at ' + (booking.assignedTableCode || 'table') + '!'); callbacks.onUpdated(booking.assignedTableId, null); })
                             .catch(function (err) { e.currentTarget.disabled = false; toast(err.message, 'error'); });
                     }
-                }, 'Check In Guest & Open Table'),
+                }, '✓ Check In Guest & Open Table'),
                 h('button', {
                     type: 'button', class: 'btn btn-outline',
                     onclick: function () {
@@ -129,10 +134,14 @@
 
         container.replaceChildren(
             h('div', { class: 'insp-header' },
-                h('div', {}, h('h2', {}, 'Booking #' + booking.id), h('span', { class: 'text-secondary' }, booking.customerName)),
+                h('div', {},
+                    h('h2', {}, 'Booking #' + booking.id),
+                    h('span', { class: 'insp-sub' }, booking.customerName)),
                 badge(booking.status)),
             details,
-            h('div', { class: 'insp-section' }, h('h3', {}, 'Pre-ordered Dishes (' + (booking.preOrderItemCount || 0) + ')'), renderPreOrderItems(booking)),
+            h('div', { class: 'insp-section' },
+                h('h3', {}, 'Pre-ordered Dishes (' + (booking.preOrderItemCount || 0) + ')'),
+                renderPreOrderItems(booking)),
             actionBlock
         );
     }
