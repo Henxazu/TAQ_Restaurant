@@ -1,5 +1,5 @@
 /**
- * [M3] Staff POS left pane: 5-state Table_Map_Node grid and Bookings Queue list.
+ * [M3] Staff POS left panel: 5-state Table_Map_Node grid and Bookings Queue list.
  */
 (function (window) {
     'use strict';
@@ -44,9 +44,14 @@
         return mins + ' min • ' + total + pending;
     }
 
-    function renderTableGrid(tables, bookings, selectedTableId, onSelectTable) {
+    function renderTableGrid(tables, bookings, selectedTableId, onSelectTable, onResetFilter) {
         if (!tables || !tables.length) {
-            return emptyState('No tables in this zone', 'Select another zone tab or configure tables in Admin.');
+            return emptyState(
+                onResetFilter ? 'No tables match this status filter' : 'No tables in this zone',
+                onResetFilter ? 'Clear the status filter to view all dining tables.' : 'Select another zone filter or configure tables in Admin.',
+                onResetFilter ? 'Show All Tables' : null,
+                onResetFilter
+            );
         }
         return h('div', { class: 'table-grid' }, tables.map(function (t) {
             var isSelected = selectedTableId === t.id;
@@ -57,20 +62,24 @@
                 'aria-label': 'Table ' + t.tableCode + ', ' + t.capacity + ' seats, ' + t.status.replace(/_/g, ' '),
                 onclick: function () { onSelectTable(t); }
             },
-                h('div', { class: 'tile-top' },
-                    h('span', { class: 'tile-code' }, t.tableCode),
-                    h('span', { class: 'tile-seats' }, t.capacity + ' seats')),
-                h('div', {}, badge(t.status)),
+                h('div', {},
+                    h('div', { class: 'tile-top' },
+                        h('span', { class: 'tile-code' }, t.tableCode),
+                        h('span', { class: 'tile-seats' }, t.capacity + ' seats')),
+                    t.zone && h('div', { class: 'tile-zone' }, t.zone)),
+                h('div', { class: 'tile-badge-row' }, badge(t.status)),
                 h('div', { class: 'tile-meta' }, tileMetaText(t, bookings))
             );
         }));
     }
 
-    function renderBookingQueue(bookings, selectedReservationId, onSelectBooking) {
+    function renderBookingQueue(bookings, selectedReservationId, onSelectBooking, onResetFilter) {
         if (!bookings || !bookings.length) {
             return emptyState(
-                'No pending or upcoming bookings',
-                'New online table reservations will appear here automatically every 10 seconds.'
+                onResetFilter ? 'No bookings match this filter' : 'No pending or upcoming bookings',
+                onResetFilter ? 'Show the full queue to inspect other reservations.' : 'New online table reservations appear here automatically every 10 seconds.',
+                onResetFilter ? 'Show All Queue' : null,
+                onResetFilter
             );
         }
         return h('div', { class: 'booking-list' }, bookings.map(function (b) {
@@ -87,11 +96,11 @@
                 h('div', { class: 'booking-card-top' },
                     h('strong', {}, '#' + b.id + ' • ' + b.customerName + ' (' + b.guestCount + ' guests)'),
                     badge(b.status)),
-                h('div', { class: 'text-secondary' },
+                h('div', { class: 'booking-card-meta' },
                     'Arrival: ' + when(b.reservationDateTime)
-                    + (b.assignedTableCode ? ' • Assigned: ' + b.assignedTableCode : '')
+                    + (b.assignedTableCode ? ' • Table: ' + b.assignedTableCode : '')
                     + ' • ' + preSummary),
-                b.specialNotes && h('div', { class: 'text-secondary' }, 'Note: ' + b.specialNotes)
+                b.specialNotes && h('div', { class: 'booking-card-note' }, 'Note: ' + b.specialNotes)
             );
         }));
     }

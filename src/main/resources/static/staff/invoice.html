@@ -4,13 +4,34 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Printable Invoice — TAQ Restaurant</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="/css/custom.css">
-    <link rel="stylesheet" href="/css/staff.css">
+    <link rel="stylesheet" href="/css/staff.css?v=2">
 </head>
 <body class="portal-ops">
-    <main class="invoice-page" id="invoice-main"></main>
-    <script src="/js/common/ui.js"></script>
-    <script src="/js/staff/invoice.js"></script>
+    <div class="staff-layout invoice-shell">
+        <aside class="staff-sidebar no-print" id="invoice-sidebar" aria-label="Staff navigation">
+            <div>
+                <a class="staff-brand" href="/staff/dashboard" title="TAQ Restaurant Staff POS">
+                    TAQ <span class="staff-brand-text">Staff</span>
+                </a>
+                <nav class="staff-nav" aria-label="Staff modules">
+                    <a class="staff-nav-link" href="/staff/dashboard#tables" title="Floor Plan">
+                        <span class="staff-nav-icon" aria-hidden="true">🪑</span>
+                        <span class="staff-nav-label">Floor Plan</span>
+                    </a>
+                    <a class="staff-nav-link" href="/staff/dashboard#bookings" title="Reservations">
+                        <span class="staff-nav-icon" aria-hidden="true">📅</span>
+                        <span class="staff-nav-label">Reservations</span>
+                    </a>
+                </nav>
+            </div>
+        </aside>
+        <main class="staff-main">
+            <div class="invoice-page" id="invoice-main"></div>
+        </main>
+    </div>
+    <script src="/js/common/ui.js?v=2"></script>
+    <script src="/js/staff/invoice.js?v=2"></script>
 </body>
 </html>

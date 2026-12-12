@@ -37,7 +37,7 @@
                         src: '/images/qr-transfer.svg', alt: 'TAQ Restaurant bank transfer QR code',
                         width: '180', height: '180'
                     }),
-                    h('div', { class: 'text-secondary', style: 'margin-top:6px;font-size:13px;' },
+                    h('div', { class: 'qr-caption' },
                         'Scan static QR • Ref: BILL-' + order.orderId + ' (' + money(order.totalAmount) + ')'))
                 : null);
         }
@@ -50,22 +50,23 @@
         var dlg = openDialog({
             title: 'Counter Checkout — Table ' + (order.tableCode || '') + ' (#' + order.orderId + ')',
             content: h('div', { class: 'tabular-nums' },
-                h('table', { class: 'receipt-table' },
-                    h('thead', {}, h('tr', {},
-                        h('th', {}, 'Served Dish'),
-                        h('th', { class: 'num' }, 'Qty'),
-                        h('th', { class: 'num' }, 'Unit'),
-                        h('th', { class: 'num' }, 'Amount'))),
-                    h('tbody', {}, servedItems.map(function (it) {
-                        return h('tr', {},
-                            h('td', {}, it.name),
-                            h('td', { class: 'num' }, String(it.quantity)),
-                            h('td', { class: 'num' }, money(it.unitPrice)),
-                            h('td', { class: 'num' }, money(it.lineTotal)));
-                    }))),
+                h('div', { class: 'staff-table-wrap' },
+                    h('table', { class: 'staff-table' },
+                        h('thead', {}, h('tr', {},
+                            h('th', {}, 'Served Dish'),
+                            h('th', { class: 'num' }, 'Qty'),
+                            h('th', { class: 'num' }, 'Unit'),
+                            h('th', { class: 'num' }, 'Amount'))),
+                        h('tbody', {}, servedItems.map(function (it) {
+                            return h('tr', {},
+                                h('td', {}, h('strong', {}, it.name)),
+                                h('td', { class: 'num' }, String(it.quantity)),
+                                h('td', { class: 'num' }, money(it.unitPrice)),
+                                h('td', { class: 'num' }, money(it.lineTotal)));
+                        })))),
                 h('div', { class: 'insp-total-bar' },
                     h('strong', {}, 'Grand Total (' + servedItems.length + ' served lines)'),
-                    h('strong', { style: 'font-size:22px;color:var(--color-primary-default);' }, money(order.totalAmount))),
+                    h('span', { class: 'insp-total-amount' }, money(order.totalAmount))),
                 methodCardsBox,
                 qrContainer),
             actions: [
